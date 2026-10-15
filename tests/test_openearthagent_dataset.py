@@ -56,6 +56,30 @@ def test_step_task_builds_without_the_tool_server():
     assert len(built.dataset) == 6
 
 
+def test_step_makes_one_model_call_when_the_model_returns_a_native_tool_call():
+    from inspect_ai import eval as inspect_eval
+    from inspect_ai.model import ModelOutput, get_model
+
+    # Mistral Large 4 answers with native tool_calls although no tools are
+    # registered. The step solver must keep that reply, not try to run it.
+    call = ModelOutput.for_tool_call(
+        "mockllm/model", "GetAreaBoundary", {"area": "Banff National Park", "buffer_m": 3000}
+    )
+    model = get_model("mockllm/model", custom_outputs=[call] * 10)
+    [log] = inspect_eval(
+        openearthagent(regime="step", vision=False, task_id="0"),
+        model=model,
+        model_roles={"grader": "mockllm/model"},
+        sample_id="0:2",
+        display="none",
+        log_dir=None,
+    )
+    assert log.status == "success"
+    [sample] = log.samples
+    assert sum(1 for event in sample.events if event.event == "model") == 1
+    assert not [message for message in sample.messages if message.role == "tool"]
+
+
 def test_category_filters_keep_tasks_that_use_that_tool_family():
     from agentic_evals.tasks.openearthagent import metrics
 

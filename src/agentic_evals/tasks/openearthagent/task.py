@@ -174,7 +174,11 @@ def openearthagent(
         ]
         headline = "openearthagent_scorer.any_order"
     else:
-        agent = solver or generate()
+        # One model call per gold turn, as in upstream step_inference. The tools
+        # are listed only in RS_AGENT_PROMPT, but some models (Mistral Large 4)
+        # still answer with native tool_calls. The default "loop" would try to
+        # run them, get "Tool not found" and call the model again.
+        agent = solver or generate(tool_calls="none")
         scorers = [openearthagent_step(), *extra_answer_judges(judges, step=True)]
         headline = "openearthagent_step.tool"
     return Task(
