@@ -15,7 +15,7 @@
 # OpenRouter. The October panel is extra answer judges. Those rows are
 # separate from the official score.
 #
-#   uv run inspect eval --run-config configs/openearthagent_mistral_large_4.yaml --display plain
+#   uv run inspect eval --run-config configs/openearthagent/mistral_large_4.yaml --display plain
 
 task:
   task: agentic_evals/openearthagent

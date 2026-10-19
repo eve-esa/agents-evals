@@ -64,6 +64,9 @@ def test_tasks_flag_is_openearthagent_only():
         assert exc.code != 0
     else:
         raise AssertionError("expected SystemExit")
+
+
+def test_modality_is_rejected_for_other_benchmarks():
     try:
         setup.main(["eo-gym", "--modality", "spectrum"])
     except SystemExit as exc:
