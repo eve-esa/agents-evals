@@ -34,6 +34,13 @@ uses for a task; the judge names follow run ``ta8fu0bx``
 (``open_ended/llm_as_judge_<model>`` and ``llm_as_judge_avg``).
 A run that does not have those scores simply omits the keys.
 
+A task that sets ``corpus_metrics`` in its metadata (TaskBench's micro-F1s,
+ComplexFuncBench's call accuracy, GeoNatureAgent's seed mean and std) has
+metrics that are not a mean of per-sample values. Its summary is the eval's
+own metric results, ``{benchmark}/{metric}`` for the first scorer and
+``{benchmark}/{scorer}/{metric}`` for any other. Per-sample means are not
+written for it.
+
 Other score names are written as they are stored. A metric whose per-sample
 values are the same on every scorer is one key, ``{benchmark}/{metric}``.
 A metric that differs across scorers is one key per judge,
@@ -1861,6 +1868,44 @@ def _log_trace_artifact(run: Any, benchmark: str, samples: list[Any] | None) -> 
     run.log_artifact(artifact)
 
 
+def corpus_summary(scores: list[Any], root: str) -> dict[str, int | float]:
+    """The eval's own metric results, for metrics computed over the whole run.
+
+    The first scorer is the task's own and its metrics sit under ``root``.
+    Any later scorer (GeoNatureAgent's ``geonatureagent_paper_runs``) sits
+    under ``root/{scorer}``. A dict-valued score also has one result per key
+    (``accuracy`` with its ``mean``); that is ``{prefix}/{key}``, and any
+    other statistic on it is ``{prefix}/{key}_{stat}``. Non-finite values are
+    left out.
+    """
+    out: dict[str, int | float] = {}
+    prefixes: dict[str, str] = {}
+    for score in scores or []:
+        name = str(getattr(score, "name", "") or "")
+        scorer = str(getattr(score, "scorer", "") or name)
+        if scorer not in prefixes:
+            prefixes[scorer] = root if not prefixes else f"{root}/{_slug(scorer)}"
+        prefix = prefixes[scorer]
+        own = name in ("", scorer)
+        metrics = getattr(score, "metrics", None) or {}
+        for key, metric in metrics.items():
+            number = _finite(getattr(metric, "value", metric))
+            if number is None:
+                continue
+            # A scalar metric is named by its registry name (``agentic_evals/x``).
+            leaf = str(getattr(metric, "name", key)).rsplit("/", 1)[-1]
+            if own:
+                out[f"{prefix}/{leaf}"] = number
+            elif leaf == "mean":
+                out[f"{prefix}/{name}"] = number
+            else:
+                out[f"{prefix}/{name}_{leaf}"] = number
+        n = getattr(score, "scored_samples", None)
+        if own and isinstance(n, int):
+            out[f"{prefix}/n"] = n
+    return out
+
+
 def comparison_summary(
     samples: list[Any] | None,
     scores: list[Any],
@@ -1869,6 +1914,7 @@ def comparison_summary(
     regime: str | None = None,
     groups: list[str] | None = None,
     only: frozenset[str] | None = None,
+    corpus: bool = False,
 ) -> dict[str, int | float]:
     """Summary keys for one run.
 
@@ -1877,9 +1923,12 @@ def comparison_summary(
     ``earth_bench/AP/spectrum/accuracy``. OpenEarthAgent's step and end-to-end
     protocols sit under ``openearthagent/step`` and ``openearthagent/e2e``.
     ``only`` drops score names the task did not declare (another answer key,
-    a trajectory judge).
+    a trajectory judge). ``corpus`` copies the eval's metric results instead
+    (``corpus_summary``).
     """
     root = metric_root(benchmark, regime)
+    if corpus:
+        return corpus_summary(scores, root)
     summary = summary_metrics(scores, root)
     summary.update(
         native_metrics(samples, root, regime=regime, scores=scores, only=only)
@@ -1965,6 +2014,7 @@ def publish(run: Any, log: Any, samples: Any = None) -> None:
         regime=regime,
         groups=[str(field) for field in groups],
         only=published_names(metadata),
+        corpus=bool(metadata.get("corpus_metrics")),
     )
     run.name = model_run_name(getattr(spec, "model", None), benchmark, solver_name(getattr(log, "plan", None)))
     label = regime_label(regime)

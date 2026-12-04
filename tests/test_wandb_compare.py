@@ -845,3 +845,53 @@ def test_a2a_traces_get_their_own_columns_and_artifact_fields():
     (record,) = trace_records([sample])
     assert record["orchestrator_trace"][0]["artifact"] == delegation
     assert list(record["subagent_traces"]) == ["veg", "ts"]
+
+
+def test_corpus_metrics_copy_the_eval_results_not_sample_means() -> None:
+    """TaskBench's n_f1 is a micro-F1 over the run, not the mean of per-sample F1s."""
+    scores = [
+        SimpleNamespace(
+            name="geonatureagent_v5",
+            metrics={
+                "accuracy": _metric("accuracy", 0.5),
+                "accuracy_std": _metric("accuracy_std", 0.1),
+                "cost": _metric("cost", float("nan")),
+            },
+            scored_samples=279,
+        ),
+        SimpleNamespace(
+            name="check_score",
+            scorer="geonatureagent_v5",
+            metrics={"mean": _metric("mean", 0.7)},
+            scored_samples=279,
+        ),
+        SimpleNamespace(
+            name="geonatureagent_paper_runs",
+            metrics={"accuracy": _metric("accuracy", 0.4)},
+            scored_samples=279,
+        ),
+        SimpleNamespace(
+            name="check_score",
+            scorer="geonatureagent_paper_runs",
+            metrics={"mean": _metric("mean", 0.6)},
+            scored_samples=279,
+        ),
+    ]
+    # A per-sample value that would average to 1.0 if it were used.
+    sample = SimpleNamespace(
+        id=1,
+        metadata={"category": "a"},
+        scores={"geonatureagent_v5": SimpleNamespace(value={"accuracy": 1.0})},
+    )
+    summary = comparison_summary(
+        [sample], scores, "geonatureagent", groups=["category"], corpus=True
+    )
+    assert summary == {
+        "geonatureagent/accuracy": 0.5,
+        "geonatureagent/accuracy_std": 0.1,
+        "geonatureagent/n": 279,
+        "geonatureagent/check_score": 0.7,
+        "geonatureagent/geonatureagent_paper_runs/accuracy": 0.4,
+        "geonatureagent/geonatureagent_paper_runs/n": 279,
+        "geonatureagent/geonatureagent_paper_runs/check_score": 0.6,
+    }
