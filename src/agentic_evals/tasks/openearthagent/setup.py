@@ -21,7 +21,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-from agentic_evals.paths import OPENEARTHAGENT_DATA, OPENEARTHAGENT_UPSTREAM, REPO_ROOT
+from agentic_evals.paths import OPENEARTHAGENT_DATA, OPENEARTHAGENT_UPSTREAM, UPSTREAM_LOCK
 from agentic_evals.tasks.openearthagent.dataset import load_records
 
 
@@ -94,7 +94,7 @@ def _unpack_gpkgs(root: Path) -> Path:
 
 
 def install(args) -> None:
-    lock = tomllib.loads((REPO_ROOT / "upstream.lock.toml").read_text())
+    lock = tomllib.loads(UPSTREAM_LOCK.read_text())
     spec = lock["openearthagent"]
     clone_upstream(OPENEARTHAGENT_UPSTREAM, spec["rev"])
     if args.skip_data:
