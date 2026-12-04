@@ -9,6 +9,19 @@ import pytest
 from agentic_evals.tasks.earth_bench.dataset import TASK_DATA
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def _no_wandb(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep offline evals (mockllm) out of W&B.
+
+    pyproject's ``[tool.inspect-wandb]`` turns Models and Weave logging on, so a
+    test that runs ``inspect_ai.eval`` would otherwise open a run in
+    ``LLM4EO/agentic_evals`` whenever ``WANDB_API_KEY`` is set.
+    """
+    monkeypatch.setenv("INSPECT_WANDB_MODELS_ENABLED", "false")
+    monkeypatch.setenv("INSPECT_WANDB_WEAVE_ENABLED", "false")
+    monkeypatch.setenv("WANDB_MODE", "disabled")
 PUBLISHED_RUNS = FIXTURES / "earth_bench" / "published_runs"
 
 
