@@ -1,0 +1,50 @@
+# GeoNatureAgent Benchmark v5: Mistral Small 3.2 24B Instruct, the base model
+# of EVE-Instruct.
+#
+# Diaz-Ireland et al., SIGSPATIAL '26 (arXiv:2606.12821), Section 4.1. The
+# runs used temperature 1.0 and seeds {42, 1337, 2024}, one seed per epoch.
+# max_tokens is 2048 because upstream agent.py sends 2048 on every call (see
+# the task's PORTING.md). The 10-round cap and the 300 s per-case timeout are
+# upstream's values.
+#
+# Mistral's API id for this checkpoint, mistral-small-2506, was retired on
+# 31 Jul 2026 (https://docs.mistral.ai/models). OpenRouter still lists
+# mistralai/mistral-small-3.2-24b-instruct with tool calling
+# (https://openrouter.ai/mistralai/mistral-small-3.2-24b-instruct). The
+# provider is not pinned, so the seed may not make a run repeatable.
+#
+# Two scorers report separately: geonatureagent_v5 scores against the
+# released cases, and geonatureagent_paper_runs scores against the case
+# definitions the published leaderboard used. Cost uses upstream's fallback
+# price of $3 / $15 per 1M tokens, because this model is not in its pricing
+# table.
+#
+# Before running, call scripts/setup_benchmark.py geonatureagent. The launch
+# must export OPENROUTER_BASE_URL.
+#
+#   uv run inspect eval --run-config configs/geonatureagent/mistral_small_3_2.yaml --display plain
+
+task:
+  task: agentic_evals/geonatureagent
+  args:
+    seeds: 42,1337,2024
+    max_tool_rounds: 10
+    max_tokens: 2048
+    case_timeout: 300
+
+model:
+  model: openai-api/openrouter/mistralai/mistral-small-3.2-24b-instruct
+  base_url: https://openrouter.ai/api/v1
+  args:
+    strict_tools: false
+
+generate_config:
+  temperature: 1.0
+  max_tokens: 2048
+  max_retries: 6
+  stream_idle_timeout: 180
+
+eval_config:
+  epochs: 3
+  max_samples: 8
+  fail_on_error: false
