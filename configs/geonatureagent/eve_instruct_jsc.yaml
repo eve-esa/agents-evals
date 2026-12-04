@@ -1,0 +1,58 @@
+# EVE-Instruct served on the JSC Blablador endpoint as alias-eve
+# (root eve-esa/EVE-Instruct, 131072-token context). The harness runs locally;
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+# Target: the EVE-Instruct row of deliverable D3.1 / D3.2.1. Protocol settings
+# are those of the pod config this file copies, listed below.
+#
+# GeoNatureAgent Benchmark v5: EVE-Instruct on this pod.
+#
+# Diaz-Ireland et al., SIGSPATIAL '26 (arXiv:2606.12821), Section 4.1. The
+# runs used temperature 1.0 and seeds {42, 1337, 2024}, one seed per epoch
+# (experiment YAMLs under raw_traces.zip, Zenodo record 20467836).
+# max_tokens is the paper's 4096 (Section 4.1). Upstream agent.py actually sent
+# 2048, so the published runs were capped at 2048 (see the task's PORTING.md).
+# The 10-round cap and the 300 s per-case timeout are upstream's values.
+#
+# The checkpoint is eve-esa/EVE-Instruct, snapshot
+# eecb769ffb8d22edb409414a12aa9445ab10828b, served by vLLM on this pod at
+# http://127.0.0.1:8000/v1 as eve-esa/EVE-Instruct. The v3 system prompt
+# and the 16 tool schemas come to about 10k tokens, which fits in the
+# max-model-len of 65536 used for Earth-Bench.
+#
+# Two scorers report separately: geonatureagent_v5 scores against the
+# released cases, and geonatureagent_paper_runs scores against the case
+# definitions the published leaderboard used. Use geonatureagent_paper_runs
+# to compare with the paper's table. Accuracy is accuracy_mean +/-
+# accuracy_std over the three seeds. Cost uses upstream's fallback price
+# of $3 / $15 per 1M tokens, because EVE is not in its pricing table.
+#
+# Before running, call scripts/setup_benchmark.py geonatureagent. The launch
+# must export EVE_BASE_URL and EVE_API_KEY. max_samples 8 matches the other
+# runs on this pod. Upstream ran cases one at a time, so the 300 s timeout
+# now covers 8 concurrent cases.
+#
+#   uv run inspect eval --run-config configs/geonatureagent/eve_instruct.yaml --display plain
+
+task:
+  task: agentic_evals/geonatureagent
+  args:
+    seeds: 42,1337,2024
+    max_tool_rounds: 10
+    max_tokens: 4096
+    case_timeout: 300
+
+model:
+  model: openai-api/eve_jsc/alias-eve
+  args:
+    strict_tools: false
+
+generate_config:
+  temperature: 1.0
+  max_tokens: 4096
+  max_retries: 6
+  stream_idle_timeout: 180
+
+eval_config:
+  epochs: 3
+  max_samples: 8
+  fail_on_error: false

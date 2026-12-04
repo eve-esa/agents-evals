@@ -1,0 +1,64 @@
+# EVE-Instruct served on the JSC Blablador endpoint as alias-eve
+# (root eve-esa/EVE-Instruct, 131072-token context). The harness runs locally;
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+# Target: the EVE-Instruct row of deliverable D3.1 / D3.2.1. Protocol settings
+# are those of the pod config this file copies, listed below.
+#
+# ComplexFuncBench, all 1,000 samples: EVE-Instruct on this pod.
+#
+# Zhong et al. 2025, arXiv:2501.10132, Table 2. The model is driven by the
+# benchmark's own loop (agentic_evals/tasks/complexfuncbench/solver.py), with
+# the protocol of Appendix B.1: temperature 0, max_tokens 2048,
+# tool_choice auto, no system prompt.
+#
+# The checkpoint is eve-esa/EVE-Instruct, snapshot
+# eecb769ffb8d22edb409414a12aa9445ab10828b (max_position_embeddings 131072).
+# ComplexFuncBench is a long-context benchmark: the longest rows carry
+# ~240 KB of annotated API responses. Serve with --max-model-len 131072; at
+# 65536 the longest samples overflow and error instead of scoring.
+#
+# Judges are the paper's, through OpenRouter: compare (LLM-based call match)
+# is gpt-4o-2024-05-13, grader (completeness and correctness) is
+# gpt-4o-2024-08-06. The RapidAPI response match is off (response_match
+# false); it needs RAPID_API_KEY and is recorded in the task metadata.
+#
+# max_model_calls is a safety cap that upstream does not have. Golden
+# trajectories have at most 5 call steps; 30 binds only on a looping model
+# and such a sample fails with error_type max_model_calls.
+#
+# The launch must export EVE_BASE_URL, EVE_API_KEY and OPENROUTER_BASE_URL.
+#
+#   uv sync --extra complexfuncbench
+#   uv run python scripts/setup_benchmark.py complexfuncbench
+#   uv run inspect eval --run-config configs/complexfuncbench/eve_instruct.yaml --display plain
+
+task:
+  task: agentic_evals/complexfuncbench
+  args:
+    domain: all
+    response_match: false
+    max_model_calls: 30
+
+model:
+  model: openai-api/eve_jsc/alias-eve
+  args:
+    strict_tools: false
+
+model_roles:
+  compare:
+    model: openai-api/openrouter/openai/gpt-4o-2024-05-13
+    base_url: https://openrouter.ai/api/v1
+  grader:
+    model: openai-api/openrouter/openai/gpt-4o-2024-08-06
+    base_url: https://openrouter.ai/api/v1
+
+generate_config:
+  temperature: 0
+  max_tokens: 2048
+  max_retries: 6
+  stream_idle_timeout: 180
+
+eval_config:
+  epochs: 1
+  max_samples: 8
+  fail_on_error: false
