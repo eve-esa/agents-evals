@@ -44,7 +44,7 @@ from inspect_ai.model import GenerateConfig
 from inspect_ai.solver import Generate, Solver, TaskState, generate, solver
 
 from agentic_evals.agents.langgraph_react import langgraph_react
-from agentic_evals.paths import REPO_ROOT
+from agentic_evals.paths import UPSTREAM_LOCK
 from agentic_evals.run_identity import record_run_identity
 from agentic_evals.tasks.openearthagent.dataset import Category, Regime, openearthagent_dataset
 from agentic_evals.tasks.openearthagent.scorers import (
@@ -71,7 +71,7 @@ DEFAULT_MAX_ITERATIONS = 15
 
 
 def _revision() -> dict[str, str]:
-    lock = tomllib.loads((REPO_ROOT / "upstream.lock.toml").read_text())
+    lock = tomllib.loads(UPSTREAM_LOCK.read_text())
     spec = lock["openearthagent"]
     return {"rev": spec["rev"], "dataset_revision": spec["revision"]}
 
@@ -174,7 +174,11 @@ def openearthagent(
         ]
         headline = "openearthagent_scorer.any_order"
     else:
-        agent = solver or generate()
+        # One model call per gold turn, as in upstream step_inference. The tools
+        # are listed only in RS_AGENT_PROMPT, but some models (Mistral Large 4)
+        # still answer with native tool_calls. The default "loop" would try to
+        # run them, get "Tool not found" and call the model again.
+        agent = solver or generate(tool_calls="none")
         scorers = [openearthagent_step(), *extra_answer_judges(judges, step=True)]
         headline = "openearthagent_step.tool"
     return Task(

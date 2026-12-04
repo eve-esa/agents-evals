@@ -57,7 +57,7 @@ from inspect_ai.model import GenerateConfig
 from inspect_ai.solver import Solver
 
 from agentic_evals.agents.langgraph_react import langgraph_react
-from agentic_evals.paths import REPO_ROOT
+from agentic_evals.paths import UPSTREAM_LOCK
 from agentic_evals.run_identity import record_run_identity
 from agentic_evals.scorers.judges import extra_judges
 from agentic_evals.tasks.geobenchx.dataset import Group, Kind, geobenchx_dataset
@@ -74,7 +74,7 @@ from agentic_evals.tasks.geobenchx.tools import ported_code_sha256, sample_serve
 from agentic_evals.tooling import publish_mcp_servers
 
 def _revision() -> str:
-    lock = tomllib.loads((REPO_ROOT / "upstream.lock.toml").read_text())
+    lock = tomllib.loads(UPSTREAM_LOCK.read_text())
     return lock["geobenchx"]["rev"]
 
 
