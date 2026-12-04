@@ -1,0 +1,49 @@
+# TaskBench HuggingFace: EVE-Instruct on this pod.
+#
+# Shen et al., TaskBench (NeurIPS 2024 D&B, arXiv:2311.18760). Protocol of
+# the repository README and inference.py, as in deliverable D3.2.1: resource
+# dependencies, two demos (use_demos 2), reformat by the same model.
+# Demo id 14611002 is not in the Hugging Face data.json, so 2-shot
+# HuggingFace sends one demo, as upstream does.
+# Generation settings are the inference.py payload: temperature 0.2,
+# top_p 0.1, frequency_penalty 0, presence_penalty 1.05, max_tokens 2000.
+#
+# The checkpoint is eve-esa/EVE-Instruct, snapshot
+# eecb769ffb8d22edb409414a12aa9445ab10828b, served by vLLM on this pod at
+# http://127.0.0.1:8000/v1. The launch must export EVE_BASE_URL and
+# EVE_API_KEY.
+#
+# Metrics are corpus-level (n-F1, e-F1, t-F1, v-F1, NED, ROUGE-1/2/L,
+# BERTScore F1 with roberta-large), so run one epoch. BERTScore needs the
+# taskbench extra and loads roberta-large when the eval finishes.
+#
+#   uv run python scripts/setup_benchmark.py taskbench
+#   uv run inspect eval --run-config configs/taskbench/eve_instruct_huggingface.yaml --display plain
+
+task:
+  task: agentic_evals/taskbench
+  args:
+    domain: huggingface
+    dependency_type: resource
+    use_demos: 2
+    reformat: true
+    reformat_by: self
+    text_metrics: true
+
+model:
+  model: openai-api/eve/eve-esa/EVE-Instruct
+  base_url: http://127.0.0.1:8000/v1
+
+generate_config:
+  temperature: 0.2
+  top_p: 0.1
+  frequency_penalty: 0
+  presence_penalty: 1.05
+  max_tokens: 2000
+  max_retries: 6
+  stream_idle_timeout: 180
+
+eval_config:
+  epochs: 1
+  max_samples: 32
+  fail_on_error: false

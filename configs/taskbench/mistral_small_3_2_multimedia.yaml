@@ -1,0 +1,46 @@
+# TaskBench Multimedia: Mistral Small 3.2 24B Instruct, EVE-Instruct's base model.
+#
+# Shen et al., TaskBench (NeurIPS 2024 D&B, arXiv:2311.18760). Same protocol
+# as configs/taskbench/eve_instruct_multimedia.yaml: resource dependencies, two
+# demos (use_demos 2), reformat by the same model, and the inference.py
+# generation settings.
+# Both Multimedia demos (30934207, 20566230) are in data.json.
+#
+# Mistral's API id for this checkpoint, mistral-small-2506, was retired on
+# 31 Jul 2026 (https://docs.mistral.ai/models). OpenRouter still lists
+# mistralai/mistral-small-3.2-24b-instruct. The launch must export
+# OPENROUTER_API_KEY.
+#
+# Metrics are corpus-level, so run one epoch. BERTScore needs the taskbench
+# extra and loads roberta-large when the eval finishes.
+#
+#   uv run python scripts/setup_benchmark.py taskbench
+#   uv run inspect eval --run-config configs/taskbench/mistral_small_3_2_multimedia.yaml --display plain
+
+task:
+  task: agentic_evals/taskbench
+  args:
+    domain: multimedia
+    dependency_type: resource
+    use_demos: 2
+    reformat: true
+    reformat_by: self
+    text_metrics: true
+
+model:
+  model: openai-api/openrouter/mistralai/mistral-small-3.2-24b-instruct
+  base_url: https://openrouter.ai/api/v1
+
+generate_config:
+  temperature: 0.2
+  top_p: 0.1
+  frequency_penalty: 0
+  presence_penalty: 1.05
+  max_tokens: 2000
+  max_retries: 6
+  stream_idle_timeout: 180
+
+eval_config:
+  epochs: 1
+  max_samples: 16
+  fail_on_error: false
