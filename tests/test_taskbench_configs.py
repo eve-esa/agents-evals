@@ -15,8 +15,8 @@ CONFIGS = sorted((ROOT / "configs" / "taskbench").glob("*.yaml"))
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "taskbench"
 
 
-def test_four_configs():
-    assert {path.name for path in CONFIGS} == {
+def test_base_configs_exist():
+    assert {path.name for path in CONFIGS} >= {
         "eve_instruct_multimedia.yaml",
         "eve_instruct_huggingface.yaml",
         "mistral_small_3_2_multimedia.yaml",

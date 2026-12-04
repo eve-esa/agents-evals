@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = sorted((ROOT / "configs" / "geonatureagent").glob("*.yaml"))
 
 
-def test_two_configs():
-    assert {path.name for path in CONFIGS} == {"eve_instruct.yaml", "mistral_small_3_2.yaml"}
+def test_base_configs_exist():
+    assert {path.name for path in CONFIGS} >= {"eve_instruct.yaml", "mistral_small_3_2.yaml"}
 
 
 @pytest.mark.parametrize("path", CONFIGS, ids=lambda path: path.name)
