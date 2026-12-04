@@ -11,6 +11,12 @@ the name and calls that module.
     uv run python scripts/setup_benchmark.py eo-gym
     uv run python scripts/setup_benchmark.py openearthagent
     uv run python scripts/setup_benchmark.py openearthagent --tasks 0-10
+    uv sync --extra complexfuncbench
+    uv run python scripts/setup_benchmark.py complexfuncbench
+    uv sync --extra geonatureagent
+    uv run python scripts/setup_benchmark.py geonatureagent
+    uv sync --extra taskbench
+    uv run python scripts/setup_benchmark.py taskbench
 
 Earth-Bench without ``--modality`` or ``--questions`` downloads every task
 raster (16.6 GB) into ``data/earth_bench``. GeoBenchX downloads the Google
@@ -18,7 +24,12 @@ Drive archive into ``data/geobenchx``. EO-Gym downloads the image archives and
 lookup tables into ``data/eo_gym`` and installs the copied tool server into
 ``data/venvs/eo-gym``. The server is not started. OpenEarthAgent downloads
 the test images and the gpkg cache into ``data/openearthagent`` and clones
-the tool server there. The server is not started.
+the tool server there. The server is not started. ComplexFuncBench downloads
+the Hugging Face test file into ``data/complexfuncbench`` and clones the
+pinned evaluation repo (prompts and lookup tables) there. GeoNatureAgent
+downloads the two raster COGs and the admin boundaries from Zenodo into
+``data/geonatureagent``. TaskBench downloads the three domain folders from
+Hugging Face into ``data/taskbench``.
 
 ``--skip-data`` downloads nothing. For EO-Gym it still installs the server
 virtualenv. For OpenEarthAgent it still clones the pinned tool server.
@@ -34,13 +45,26 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from agentic_evals.tasks.complexfuncbench.setup import (
+    install as install_complexfuncbench,
+)
 from agentic_evals.tasks.earth_bench.setup import MODALITY_QUESTIONS
 from agentic_evals.tasks.earth_bench.setup import install as install_earth_bench
 from agentic_evals.tasks.eo_gym.setup import install as install_eo_gym
 from agentic_evals.tasks.geobenchx.setup import install as install_geobenchx
+from agentic_evals.tasks.geonatureagent.setup import install as install_geonatureagent
 from agentic_evals.tasks.openearthagent.setup import install as install_openearthagent
+from agentic_evals.tasks.taskbench.setup import install as install_taskbench
 
-BENCHMARKS = ("earth-bench", "eo-gym", "geobenchx", "openearthagent")
+BENCHMARKS = (
+    "complexfuncbench",
+    "earth-bench",
+    "eo-gym",
+    "geobenchx",
+    "geonatureagent",
+    "openearthagent",
+    "taskbench",
+)
 # The Earth-Bench tools were ported from the Earth-Agent repo. Accept the old name.
 ALIASES = {"earth-agent": "earth-bench"}
 
@@ -86,8 +110,14 @@ def main(argv: list[str] | None = None) -> None:
         install_eo_gym(args)
     elif benchmark == "geobenchx":
         install_geobenchx(args)
-    else:
+    elif benchmark == "openearthagent":
         install_openearthagent(args)
+    elif benchmark == "complexfuncbench":
+        install_complexfuncbench(args)
+    elif benchmark == "geonatureagent":
+        install_geonatureagent(args)
+    else:
+        install_taskbench(args)
 
 
 if __name__ == "__main__":

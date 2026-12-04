@@ -22,6 +22,8 @@ def _no_wandb(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("INSPECT_WANDB_MODELS_ENABLED", "false")
     monkeypatch.setenv("INSPECT_WANDB_WEAVE_ENABLED", "false")
     monkeypatch.setenv("WANDB_MODE", "disabled")
+
+
 PUBLISHED_RUNS = FIXTURES / "earth_bench" / "published_runs"
 
 

@@ -19,6 +19,8 @@ import inspect_wandb.models.hooks as _inspect_wandb_models_hooks  # noqa: F401
 
 from agentic_evals.wandb_compare import WandbCompare as _wandb_compare
 from agentic_evals.scorers.judges import trajectory_judge
+from agentic_evals.tasks.complexfuncbench.scorers import complexfuncbench_scorer
+from agentic_evals.tasks.complexfuncbench.task import complexfuncbench
 from agentic_evals.tasks.earth_bench.scorers import earth_bench_scorer
 from agentic_evals.tasks.earth_bench.task import earth_bench
 from agentic_evals.tasks.eo_gym.scorers import eo_gym_early_stop, eo_gym_pooled, eo_gym_scorer
@@ -30,10 +32,18 @@ from agentic_evals.tasks.geobenchx.scorers import (
     geobenchx_steps,
 )
 from agentic_evals.tasks.geobenchx.task import geobenchx
+from agentic_evals.tasks.geonatureagent.scorers import (
+    geonatureagent_paper_runs,
+    geonatureagent_seeds,
+    geonatureagent_v5,
+)
+from agentic_evals.tasks.geonatureagent.task import geonatureagent
 from agentic_evals.tasks.openearthagent.scorers import (
     openearthagent_scorer,
     openearthagent_step,
 )
 from agentic_evals.tasks.openearthagent.task import openearthagent
+from agentic_evals.tasks.taskbench.scorers import taskbench_scorer
+from agentic_evals.tasks.taskbench.task import taskbench
 
 _install_openai_compat()

@@ -13,11 +13,16 @@ It runs agents on public EO agent benchmarks under the same conditions, records 
 | GeoBenchX ([Krechetova & Kochedykov, SIGSPATIAL 2025](https://arxiv.org/abs/2503.18129)) | `agentic_evals/geobenchx`   | LLM-judge match / partial / no match; length difference  | `uv sync --extra geobenchx`          |
 | EO-Gym ([Ma et al., 2026](https://arxiv.org/abs/2605.01250))                             | `agentic_evals/eo_gym`      | Pass@k with an LLM judge; tool metrics; parameters score | its own virtualenv, created by setup |
 | OpenEarthAgent ([Shabbir et al., 2026](https://arxiv.org/abs/2602.17665))               | `agentic_evals/openearthagent` | Step: inst, tool, argn, argv, summ. End-to-end: tool coverage, ans, gen success, category F1 | no extra; the tool controller is external |
+| ComplexFuncBench ([Zhong et al., 2025](https://arxiv.org/abs/2501.10132))               | `agentic_evals/complexfuncbench` | Success rate and call accuracy, overall and per domain; completeness and correctness (GPT-4o judge) | `uv sync --extra complexfuncbench` |
+| TaskBench ([Shen et al., NeurIPS 2024 D&B](https://arxiv.org/abs/2311.18760))            | `agentic_evals/taskbench`   | n-F1, e-F1, NED, t-F1, v-F1; ROUGE-1/2/L and BERTScore F1 on the steps | `uv sync --extra taskbench` |
+| GeoNatureAgent v5 ([Diaz-Ireland et al., SIGSPATIAL 2026](https://doi.org/10.1145/3841645.3844198)) | `agentic_evals/geonatureagent` | Accuracy (mean ± std over seeds); check score; keyword coverage; tool F1; error categories; per-category accuracy; cost (reported only) | `uv sync --extra geonatureagent` |
 
 
 For some benchmarks we could have done some changes in the porting, the change and its reason are in [docs/benchmark_changes.md](docs/benchmark_changes.md). Install one benchmark at a time: the extras pull different geospatial stacks into the same environment.
 
 OpenEarthAgent step mode is teacher-forced and needs no download. End-to-end mode clones the tool server into `data/openearthagent` and scores the Apache-2.0 test split. The GitHub repository has no license file; copying its evaluation prompts is authorized. See `src/agentic_evals/tasks/openearthagent/PORTING.md`. Step and end-to-end are separate runs under `configs/openearthagent/`.
+
+ComplexFuncBench, TaskBench and GeoNatureAgent are not agent benchmarks in the LangGraph sense: each one's own driver loop is ported as the Inspect solver, so the scores keep the paper's protocol. ComplexFuncBench's evaluation repository has no licence file, so setup clones it into `data/` and nothing from it is committed.
 
 ## Install
 
@@ -36,6 +41,9 @@ uv run python scripts/setup_benchmark.py earth-bench --modality spectrum
 - `earth-bench`: task rasters. `--modality` is `spectrum`, `products`, `rgb` or `all` (16.6 GB). `--questions 1-5` fetches only those tasks.
 - `geobenchx`: the dataset archive from Google Drive. One tool, `generate_contours_display`, needs a system GDAL.
 - `eo-gym`: about 47 GB of imagery and the tool server's virtualenv. Start the server from `src/agentic_evals/tasks/eo_gym/server` with `data/venvs/eo-gym/bin/python -m eo_gym.server`.
+- `complexfuncbench`: the Hugging Face test file and a clone of the pinned evaluation repo (judge prompts, lookup tables).
+- `taskbench`: the Multimedia, HuggingFace and DailyLifeAPIs folders from Hugging Face.
+- `geonatureagent`: the two raster COGs and the admin boundaries from Zenodo. The tools, prompts and cases are vendored in the task folder.
 
 Model ids of the form `openai-api/<name>/<model>` read `<NAME>_API_KEY` and `<NAME>_BASE_URL` from `.env`, for example `OPENROUTER_API_KEY` or `EVE_API_KEY`.
 
@@ -59,7 +67,7 @@ uv run inspect score logs/<run>.eval --scorer agentic_evals/earth_bench_scorer
 ## Tests
 
 ```bash
-uv sync --extra earth-bench --extra geobenchx --group dev
+uv sync --extra earth-bench --extra geobenchx --extra complexfuncbench --extra taskbench --extra geonatureagent --group dev
 uv run pytest
 ```
 
@@ -103,6 +111,31 @@ If you use these benchmarks, cite the original papers:
   archivePrefix = {arXiv}
 }
 
+@misc{zhong2025complexfuncbench,
+  title     = {ComplexFuncBench: Exploring Multi-Step and Constrained Function Calling under Long-Context Scenario},
+  author    = {Zhong, Lucen and Du, Zhengxiao and Zhang, Xiaohan and Hu, Haiyi and Tang, Jie},
+  year      = {2025},
+  eprint    = {2501.10132},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{shen2024taskbench,
+  title     = {TaskBench: Benchmarking Large Language Models for Task Automation},
+  author    = {Shen, Yongliang and Song, Kaitao and Tan, Xu and Zhang, Wenqi and Ren, Kan and Yuan, Siyu and Lu, Weiming and Li, Dongsheng and Zhuang, Yueting},
+  booktitle = {NeurIPS Datasets and Benchmarks Track},
+  year      = {2024},
+  eprint    = {2311.18760},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{diazireland2026geonatureagent,
+  title     = {GeoNatureAgent Benchmark: Benchmarking LLM Agents for Environmental Geospatial Analysis Across Frontier and Open-Weight Foundation Models},
+  author    = {Diaz-Ireland, Gabriel and Prieto-Herr{\'a}ez, Diego and Garc{\'i}a Peces, Mario and Vel{\'a}zquez, Javier and Jain, Devika},
+  booktitle = {ACM SIGSPATIAL},
+  year      = {2026},
+  doi       = {10.1145/3841645.3844198}
+}
+
 @misc{ma2026eogym,
   title     = {EO-Gym: A Multimodal, Interactive Environment for Earth Observation Agents},
   author    = {Ma, Sai and Li, Zhuang and Li, Sichao and Xu, Xinyue and Zhu, Ruibiao and Boston, Tony and Taylor, John A.},
@@ -116,4 +149,4 @@ If you use these benchmarks, cite the original papers:
 
 ## Licenses
 
-Code copied from the benchmarks keeps its licence, in each task folder: Earth-Bench tools are MIT (OpenDataLab 2026), GeoBenchX tools and tasks are MIT (Varvara Krechetova 2025), and the EO-Gym server is CC-BY-4.0. OpenEarthAgent's test split is Apache-2.0. Its evaluation prompts are copied from a repository with no license file; that copy is authorized, and the tool server stays in `data/`. Imagery and rasters stay a download.
+Code copied from the benchmarks keeps its licence, in each task folder: Earth-Bench tools are MIT (OpenDataLab 2026), GeoBenchX tools and tasks are MIT (Varvara Krechetova 2025), and the EO-Gym server is CC-BY-4.0. OpenEarthAgent's test split is Apache-2.0. Its evaluation prompts are copied from a repository with no license file; that copy is authorized, and the tool server stays in `data/`. Imagery and rasters stay a download. TaskBench's prompts and metrics are ported from MIT code (Microsoft Corporation). GeoNatureAgent's tools and cases are Apache-2.0, its data CC-BY-4.0. ComplexFuncBench's test set is Apache-2.0; its evaluation repository has no licence file and stays in `data/`.

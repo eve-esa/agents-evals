@@ -37,3 +37,41 @@ Upstream: [paperuploadacount/EO-Gym](https://huggingface.co/datasets/paperupload
 - **Text-only models.** EO-Gym puts imagery in the prompt. With the task argument `vision: false` no agent runs, and every task is recorded as not applicable instead of scored as wrong.
 - **Tool mode.** The released code only has verified tools (perception backed by ground truth). `tool_mode="unverified"` is rejected rather than silently run as verified.
 - **Server.** The copied server runs on CPU, preloads no models, and reads imagery from `data/eo_gym`. Scores are for this copy and the library versions in `server/pyproject.toml`.
+
+## ComplexFuncBench
+
+Upstream: [zai-org/ComplexFuncBench](https://github.com/zai-org/ComplexFuncBench) at `c37b284`. Paper: Zhong et al., 2025, [arXiv:2501.10132](https://arxiv.org/abs/2501.10132), Section 3 and Appendix B.1. The loop and comparer are checked against the released classes, run with their imports stubbed (`tests/test_complexfuncbench_upstream.py`).
+
+- **The benchmark's loop is the agent.** The model is driven by the port of `GPTRunner.run`, not by the LangGraph agent, because the benchmark answers each matched call with the annotated API response. That loop is the protocol.
+- **Upstream quirks are kept.** The golden list is mutated in place, and the other counting quirks listed in `PORTING.md` are kept, because they change the counts.
+- **Response-based match is off by default.** Upstream calls RapidAPI to compare live replies. Without a key every call fails and that match never succeeds, so the call falls through to the LLM judge. Off is what a keyless upstream run measures. `response_match: true` with `RAPID_API_KEY` set turns it on, and the mode is recorded in the task metadata.
+- **Success rate is over the scored samples.** Upstream's `basic_metric` divides by fixed totals (150, 400 and 1,000). We divide by the samples that were scored, which gives the same result on a complete run. A model API failure errors the sample instead of scoring it; rerun it with `inspect eval-retry`, as upstream reruns missing ids.
+- **Safety cap.** `max_model_calls` (30 in the configs, against at most 5 gold call steps) stops a model that repeats a malformed call forever. Upstream has no cap. A capped sample fails with `error_type` `max_model_calls`.
+- **Tool schemas.** The configs set `strict_tools: false`. Inspect's `openai-api` provider otherwise sends `strict: true`, which upstream never sent and which makes every optional parameter required.
+- Rates are fractions in [0, 1]. Table 2 prints percentages.
+
+## TaskBench
+
+Upstream: [microsoft/JARVIS](https://github.com/microsoft/JARVIS) `taskbench/` at `7624cf3`. Paper: Shen et al., NeurIPS 2024 Datasets and Benchmarks, [arXiv:2311.18760](https://arxiv.org/abs/2311.18760), Section 4. The released `evaluate.py` and `inference.py` run in the differential tests (`tests/test_taskbench_upstream.py`), and their metric file must equal ours.
+
+- **Data from Hugging Face.** The samples come from the `microsoft/Taskbench` dataset at a pinned revision, not from the repo's data folders.
+- **Format failures are excluded.** A reply that is still not JSON after the reformat retry never reaches upstream's predictions file. We score it NaN, so it is left out of every metric and still counted in the log.
+- **Carried arguments in id order.** When an argument fails to parse, `evaluate.py` reuses the previous one, taken in the iteration order of a Python `set`. That order changes with the hash seed, and upstream's own t-F1 and v-F1 moved by up to about 0.04 points between runs. We walk each group in id order. With upstream forced to that order, every metric equals `evaluate.py` on all three domains.
+- **ROUGE bootstrap is seeded.** `datasets.load_metric("rouge")` no longer exists. We reimplement it (`rouge_score`, median of 1,000 bootstrap means), seeded with `default_rng(0)`; upstream's draw was unseeded.
+- **Missing demos.** Two demo ids that upstream lists are not in `data.json` (HuggingFace `14611002`, Multimedia `19003517`). They are skipped, as upstream: 2 demos on HuggingFace gives one.
+- **Upstream crashes.** Two inputs abort `evaluate.py`: an empty flattened list (e-F1 on the single split, which has no links) and a malformed temporal link. We report NaN for the first and drop the sample for the second.
+- **One epoch.** The metrics are computed over the run from each sample's score metadata. Run one epoch.
+- **W&B summary.** The F1s are micro-averaged over the run, so the W&B summary copies the eval's metric results (`corpus_metrics`) instead of averaging per-sample values.
+
+## GeoNatureAgent
+
+Upstream: [gabrielireland/GeoNatureAgent_Benchmark](https://github.com/gabrielireland/GeoNatureAgent_Benchmark) at `88daf4d` (tools copied from `6576859`, the last commit before the v7 changes). Data: Zenodo record `20454498` (v1.1.0). Paper: Diaz-Ireland et al., SIGSPATIAL 2026, [doi:10.1145/3841645.3844198](https://doi.org/10.1145/3841645.3844198), [arXiv:2606.12821](https://arxiv.org/abs/2606.12821). The scorer reproduces the published per-case results and leaderboard (`tests/test_geonatureagent_published.py`).
+
+- **The benchmark's loop is the agent.** The upstream agent loop (v3 prompt, at most 10 tool rounds) and its LiteLLM message handling are ported as the solver.
+- **max_tokens follows the code.** The paper says 4,096. Upstream's `agent.py` sends 2,048. We follow the code.
+- **Two case definitions.** The released `benchmark_v5.json` differs from the definitions the published runs were scored with in 11 cases. `geonatureagent_v5` scores against the released file and is the headline. `geonatureagent_paper_runs` scores against the run-time definitions and is reported separately.
+- **Capability excludes cost.** Pass is strict over every check except `max_cost_usd` (upstream `compile_final_results.py`). `passed_with_cost_gate` keeps the gated value. Cost uses upstream's pricing table and is reported, not gated.
+- **One layer disabled.** All 73 published `list_layers` results list two layers, because the deployment's catalog did not register `bigearthnet_lulc`. We disable it to reproduce those outputs. `analyze_area` still serves that indicator, so analysis is unchanged.
+- **Errors and timeouts.** As upstream, a case that times out (300 s) or raises is recorded with no answer and scored, normally as a failure. Upstream ran cases one at a time; with `max_samples` above 1 the timeout also covers waiting on concurrent cases.
+- **Charts.** Charts are written to a local `file://` path instead of Google Cloud Storage.
+- **Seeds.** Each epoch runs one seed (42, 1337, 2024 by default), and accuracy is the mean ± std over seeds. The W&B summary copies those results (`corpus_metrics`), not per-sample means.
