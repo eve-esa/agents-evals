@@ -5,8 +5,10 @@ Face dataset pinned in ``upstream.lock.toml`` into ``data/complexfuncbench``.
 The GitHub repository has no license, so its prompts and lookup tables are not
 copied into this package; the pinned revision is cloned into
 ``data/complexfuncbench/upstream`` and read from there. ``--skip-data`` skips
-the download and still clones. The bge-large-en-v1.5 embedder is fetched by
-FlagEmbedding on first use.
+the download and still clones. The bge-large-en-v1.5 embedder is fetched into
+the Hugging Face cache here, so a run never downloads it mid-eval (a stalled
+download holds the cache lock and blocks every sample). If a run host cannot
+download a file, run with ``HF_HUB_OFFLINE=1`` to load what is cached.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from pathlib import Path
 
 from agentic_evals.paths import COMPLEXFUNCBENCH_DATA, COMPLEXFUNCBENCH_UPSTREAM
 from agentic_evals.tasks.complexfuncbench.dataset import FILENAME
+from agentic_evals.tasks.complexfuncbench.embedder import MODEL_NAME as EMBEDDER_MODEL
 from agentic_evals.tasks.complexfuncbench.upstream import GITHUB_URL, lock
 
 
@@ -56,3 +59,16 @@ def install(args) -> None:
         local_dir=COMPLEXFUNCBENCH_DATA,
     )
     print(f"ComplexFuncBench test file: {path}", flush=True)
+    embedder = snapshot_model(EMBEDDER_MODEL)
+    print(f"ComplexFuncBench embedder ({EMBEDDER_MODEL}): {embedder}", flush=True)
+
+
+# ONNX and other framework exports are not read by FlagEmbedding.
+MODEL_IGNORE = ["onnx/*", "*.onnx", "*.h5", "*.msgpack", "*.ot"]
+
+
+def snapshot_model(repo_id: str) -> str:
+    """Fetch a model into the Hugging Face cache (``HF_HOME``)."""
+    from huggingface_hub import snapshot_download
+
+    return snapshot_download(repo_id=repo_id, ignore_patterns=MODEL_IGNORE)
