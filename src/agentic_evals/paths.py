@@ -46,6 +46,19 @@ OPENEARTHAGENT_DATA = _env_path("OPENEARTHAGENT_DATA", DATA_DIR / "openearthagen
 OPENEARTHAGENT_UPSTREAM = _env_path("OPENEARTHAGENT_UPSTREAM", OPENEARTHAGENT_DATA / "upstream")
 OPENEARTHAGENT_IMAGES = _env_path("OPENEARTHAGENT_IMAGES", OPENEARTHAGENT_DATA / "test")
 OPENEARTHAGENT_GPKGS = _env_path("OPENEARTHAGENT_GPKGS", OPENEARTHAGENT_DATA / "gpkgs")
+# ComplexFuncBench: the Hugging Face test file and the cloned evaluation repo
+# (no license, so it is not vendored; prompts and lookup tables are read from it).
+COMPLEXFUNCBENCH_DATA = _env_path("COMPLEXFUNCBENCH_DATA", DATA_DIR / "complexfuncbench")
+COMPLEXFUNCBENCH_UPSTREAM = _env_path(
+    "COMPLEXFUNCBENCH_UPSTREAM", COMPLEXFUNCBENCH_DATA / "upstream"
+)
+
+# GeoNatureAgent: the two raster COGs and the admin boundaries from Zenodo.
+# The tool code, prompts and cases are vendored under tasks/geonatureagent.
+GEONATUREAGENT_DATA = _env_path("GEONATUREAGENT_DATA", DATA_DIR / "geonatureagent")
+
+# TaskBench: the three domain folders from the Hugging Face dataset.
+TASKBENCH_DATA = _env_path("TASKBENCH_DATA", DATA_DIR / "taskbench")
 RUNS_DIR = _env_path("AGENTIC_EVALS_RUNS_DIR", REPO_ROOT / "runs")
 
 

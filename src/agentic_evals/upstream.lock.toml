@@ -36,3 +36,28 @@ rev = "9229c53676a22a9232e49ba1d06cad41ca629f18"
 repo_id = "MBZUAI/OpenEarthAgent"
 repo_type = "dataset"
 revision = "f4d4e181ba2b3d2b2782c5799e8964906390e0f7"
+
+[complexfuncbench]
+# Evaluation code: github.com/zai-org/ComplexFuncBench (no LICENSE file). It is
+# not vendored; setup clones this revision into data/complexfuncbench/upstream
+# and the task reads the judge prompts and lookup tables from that clone.
+rev = "c37b284e2f2e03ee456115b7c4b7e537f534be37"
+# Test file (Apache-2.0): 1,000 samples, ComplexFuncBench.jsonl.
+repo_id = "zai-org/ComplexFuncBench"
+repo_type = "dataset"
+revision = "5dc7739343f8c87aee465931ba66db13a0fb5dd4"
+
+[geonatureagent]
+# github.com/gabrielireland/GeoNatureAgent_Benchmark (Apache-2.0). Tools, the
+# v3 prompt and the v5 cases are vendored under tasks/geonatureagent.
+rev = "88daf4d299f68688d5153f1d6a1e9530ffba17bd"
+# Rasters, admin boundaries and the published per-case results (CC-BY-4.0).
+zenodo_record = "20454498"
+
+[taskbench]
+# Code: github.com/microsoft/JARVIS taskbench/ (MIT), last changed at
+# 342e3b86a4323ae790be7b45627b974d201a5075. Data: the Hugging Face dataset (MIT).
+rev = "7624cf388b47334ff8a0868e7d862dde18cfda86"
+repo_id = "microsoft/Taskbench"
+repo_type = "dataset"
+revision = "d12764a8fa650f49f50507a02c3e707c71c67621"
