@@ -239,6 +239,7 @@ def test_sample_trace_table() -> None:
         *SAMPLE_COLUMNS,
         "target",
         "raw_trace",
+        "readable_trace",
         "deepseek/deepseek-v3.2/match",
         "deepseek/deepseek-v3.2/output",
         "qwen/qwen3.8-27b/match",
