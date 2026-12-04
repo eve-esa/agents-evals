@@ -7,8 +7,9 @@ into ``GEONATUREAGENT_DATA``:
   record pinned in ``upstream.lock.toml``, checked against the record's MD5s;
 - ``admin_boundaries.zip`` from the same record, unpacked there (admin index,
   CCAA and per-province municipality GeoJSON, Portuguese districts). The zip's
-  ``spain_provinces.geojson`` is empty in record 20454498; the vendored copy
-  under ``vendor/data`` is used instead;
+  ``spain_provinces.geojson`` was empty in record 20454498 (v1.1.0) and is
+  fixed from v1.2.0 on, byte-identical to the vendored copy under
+  ``vendor/data``, which the tools read;
 - ``murcia_zonal_stats.parquet`` (``query_erosion_stats``), which upstream
   bundles in the repo rather than on Zenodo, from the pinned GitHub revision,
   checked against its SHA-256.
@@ -39,7 +40,7 @@ PARQUET_URL = (
     "https://raw.githubusercontent.com/gabrielireland/GeoNatureAgent_Benchmark/{rev}/api/data/murcia_zonal_stats.parquet"
 )
 PARQUET_SHA256 = "d3d264ada8f9ab914d7450a1afbc793f26fdac9a2c24fc3fcd122dd3b26bdc9f"
-# Empty in record 20454498's zip; the package ships the real file.
+# The package ships this file (vendor/data); it was empty in v1.1.0's zip.
 SKIP_FROM_ZIP = {"spain_provinces.geojson"}
 
 

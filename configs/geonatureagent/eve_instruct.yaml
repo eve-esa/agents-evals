@@ -3,8 +3,8 @@
 # Diaz-Ireland et al., SIGSPATIAL '26 (arXiv:2606.12821), Section 4.1. The
 # runs used temperature 1.0 and seeds {42, 1337, 2024}, one seed per epoch
 # (experiment YAMLs under raw_traces.zip, Zenodo record 20467836).
-# max_tokens is 2048 because upstream agent.py sends 2048 on every call; the
-# paper's max_tokens 4096 never reached the API (see the task's PORTING.md).
+# max_tokens is the paper's 4096 (Section 4.1). Upstream agent.py actually sent
+# 2048, so the published runs were capped at 2048 (see the task's PORTING.md).
 # The 10-round cap and the 300 s per-case timeout are upstream's values.
 #
 # The checkpoint is eve-esa/EVE-Instruct, snapshot
@@ -32,7 +32,7 @@ task:
   args:
     seeds: 42,1337,2024
     max_tool_rounds: 10
-    max_tokens: 2048
+    max_tokens: 4096
     case_timeout: 300
 
 model:
@@ -43,7 +43,7 @@ model:
 
 generate_config:
   temperature: 1.0
-  max_tokens: 2048
+  max_tokens: 4096
   max_retries: 6
   stream_idle_timeout: 180
 

@@ -10,10 +10,9 @@ through the vendored ``execute_tool`` dispatcher.
 
 Kept from upstream:
 
-- v3 system prompt; ``tools.json``; ``MAX_TOOL_ROUNDS`` 10; ``max_tokens``
-  2048 per call (``agent.py`` passes 2048 to ``create_message`` and the client
-  forwards it; the experiment YAML's ``max_tokens: 4096`` and ``max_turns``
-  never reach the API, see PORTING.md).
+- v3 system prompt; ``tools.json``; ``MAX_TOOL_ROUNDS`` 10. ``max_tokens``
+  defaults to the paper's 4096; upstream ``agent.py`` passed 2048 to
+  ``create_message``, so the published runs were capped at 2048 (PORTING.md).
 - ``session_history`` prepended (the runner saves it in the session store,
   ``run_agent`` reads it back; ``_trim_messages`` keeps the last 8 user turns).
 - ``sanitize_input`` on the question, ``detect_language`` for fallbacks,
@@ -78,7 +77,8 @@ TOOLS_PATH = VENDOR / "agent" / "tools" / "tools.json"
 
 # api/agent/agent.py
 MAX_TOOL_ROUNDS = 10
-MAX_TOKENS = 2048
+# arXiv:2606.12821 Section 4.1 and the experiment YAMLs. agent.py sent 2048.
+MAX_TOKENS = 4096
 # geoagentbench/runner.py run_single_case
 CASE_TIMEOUT_SEC = 300
 # Experiment YAMLs (sampling.seeds) and arXiv:2606.12821 Section 4.2.

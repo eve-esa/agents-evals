@@ -9,8 +9,16 @@ Data: Zenodo concept DOI 10.5281/zenodo.20450995 (CC-BY-4.0).
 
 ## Revisions
 
-- `upstream.lock.toml` pins `88daf4d` for the repo and Zenodo record `20454498`
-  (v1.1.0) for the data.
+- `upstream.lock.toml` pins `88daf4d` for the repo and Zenodo record `22287704`
+  (v1.3.0, aligned with the camera-ready) for the data. The files setup
+  downloads are identical to v1.2.0. Against v1.1.0 only `admin_boundaries.zip`
+  changed: its `spain_provinces.geojson` was empty and is now byte-identical
+  to `vendor/data/spain_provinces.geojson`. v1.3.0 also adds the v6 expansion
+  (10 tasks, not ported) and GPT-4o and Gemma-3-27B rows to the leaderboard,
+  without per-case results; the test fixtures keep the seven-model tables.
+- Zenodo software record v1.2.0 is cut from `1324db9`, the parent of
+  `6576859`. The commit between them changes only citation metadata and the
+  paper sources, so the copied code is the camera-ready code.
 - The code is copied from `6576859ac424ff4bfe4b0588313f40becec4f76e`, the
   parent of `acdeb61`. `acdeb61` is the post-publication v7 change. It altered:
   - `exec_list_layers`, `exec_get_legend` and `exec_get_layer_bounds`;
@@ -55,8 +63,9 @@ Ported, not copied:
 
 `setup.py` downloads into `GEONATUREAGENT_DATA`:
 - the two COGs (`cogs/`), MD5 taken from the Zenodo API;
-- `admin_boundaries.zip`, unpacked. Its `spain_provinces.geojson` is empty in
-  record 20454498, so it is skipped;
+- `admin_boundaries.zip`, unpacked. Its `spain_provinces.geojson` (empty in
+  v1.1.0, identical to the vendored copy since v1.2.0) is skipped, because the
+  tools read the vendored copy;
 - `murcia_zonal_stats.parquet`, from GitHub at the pinned revision, checked by
   SHA-256.
 
@@ -98,12 +107,13 @@ All of the following use the fixtures in `tests/fixtures/geonatureagent/`.
 
 ## Protocol notes and differences
 
-1. **`max_tokens` is 2048.** The paper (Section 4.1) and the experiment YAMLs
-   say 4096. `agent.py` calls `llm_client.create_message(..., max_tokens=2048)`
-   and both clients forward that value. `config.client_kwargs` carries only
-   temperature, top_p, top_k, seed and the Vertex settings. So 4096 never
-   reached the API. `max_turns: 10` is likewise unused: `MAX_TOOL_ROUNDS = 10`
-   is hard-coded.
+1. **`max_tokens` is the paper's 4096.** The paper (Section 4.1) and the
+   experiment YAMLs say 4096, and that is the default here. Upstream,
+   `agent.py` calls `llm_client.create_message(..., max_tokens=2048)` and both
+   clients forward that value. `config.client_kwargs` carries only
+   temperature, top_p, top_k, seed and the Vertex settings. So the published
+   runs were capped at 2048; pass `max_tokens: 2048` to reproduce them.
+   `max_turns: 10` is likewise unused: `MAX_TOOL_ROUNDS = 10` is hard-coded.
 2. **The `max_tokens` continuation is not ported.** `LiteLLMClient` returns
    `tool_use` when the reply has tool calls and `end_turn` otherwise; it never
    returns `max_tokens`. Six of the seven published models used it. The

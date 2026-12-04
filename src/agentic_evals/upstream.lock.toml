@@ -52,7 +52,8 @@ revision = "5dc7739343f8c87aee465931ba66db13a0fb5dd4"
 # v3 prompt and the v5 cases are vendored under tasks/geonatureagent.
 rev = "88daf4d299f68688d5153f1d6a1e9530ffba17bd"
 # Rasters, admin boundaries and the published per-case results (CC-BY-4.0).
-zenodo_record = "20454498"
+# v1.3.0, aligned with the SIGSPATIAL '26 camera-ready.
+zenodo_record = "22287704"
 
 [taskbench]
 # Code: github.com/microsoft/JARVIS taskbench/ (MIT), last changed at

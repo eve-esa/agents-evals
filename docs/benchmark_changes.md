@@ -65,10 +65,10 @@ Upstream: [microsoft/JARVIS](https://github.com/microsoft/JARVIS) `taskbench/` a
 
 ## GeoNatureAgent
 
-Upstream: [gabrielireland/GeoNatureAgent_Benchmark](https://github.com/gabrielireland/GeoNatureAgent_Benchmark) at `88daf4d` (tools copied from `6576859`, the last commit before the v7 changes). Data: Zenodo record `20454498` (v1.1.0). Paper: Diaz-Ireland et al., SIGSPATIAL 2026, [doi:10.1145/3841645.3844198](https://doi.org/10.1145/3841645.3844198), [arXiv:2606.12821](https://arxiv.org/abs/2606.12821). The scorer reproduces the published per-case results and leaderboard (`tests/test_geonatureagent_published.py`).
+Upstream: [gabrielireland/GeoNatureAgent_Benchmark](https://github.com/gabrielireland/GeoNatureAgent_Benchmark) at `88daf4d` (tools copied from `6576859`, the last commit before the v7 changes). Data: Zenodo record `22287704` (v1.3.0, camera-ready). Paper: Diaz-Ireland et al., SIGSPATIAL 2026, [doi:10.1145/3841645.3844198](https://doi.org/10.1145/3841645.3844198), [arXiv:2606.12821](https://arxiv.org/abs/2606.12821). The scorer reproduces the published per-case results and leaderboard (`tests/test_geonatureagent_published.py`).
 
 - **The benchmark's loop is the agent.** The upstream agent loop (v3 prompt, at most 10 tool rounds) and its LiteLLM message handling are ported as the solver.
-- **max_tokens follows the code.** The paper says 4,096. Upstream's `agent.py` sends 2,048. We follow the code.
+- **max_tokens follows the paper.** We use the paper's 4,096 (Section 4.1). Upstream's `agent.py` sent 2,048, so the published runs were capped lower; a run with `max_tokens: 2048` reproduces their setting.
 - **Two case definitions.** The released `benchmark_v5.json` differs from the definitions the published runs were scored with in 11 cases. `geonatureagent_v5` scores against the released file and is the headline. `geonatureagent_paper_runs` scores against the run-time definitions and is reported separately.
 - **Capability excludes cost.** Pass is strict over every check except `max_cost_usd` (upstream `compile_final_results.py`). `passed_with_cost_gate` keeps the gated value. Cost uses upstream's pricing table and is reported, not gated.
 - **One layer disabled.** All 73 published `list_layers` results list two layers, because the deployment's catalog did not register `bigearthnet_lulc`. We disable it to reproduce those outputs. `analyze_area` still serves that indicator, so analysis is unchanged.

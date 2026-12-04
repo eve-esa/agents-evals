@@ -26,9 +26,9 @@ def test_config_parses_and_builds(path):
     assert config["task"]["task"] == "agentic_evals/geonatureagent"
     assert config["eval_config"]["epochs"] == 3
     assert config["generate_config"]["temperature"] == 1.0
-    assert config["generate_config"]["max_tokens"] == 2048
+    assert config["generate_config"]["max_tokens"] == 4096
     built = geonatureagent(**config["task"]["args"])
     assert len(built.dataset) == 93
     assert built.metadata["seeds"] == [42, 1337, 2024]
     assert built.epochs == 3
-    assert built.config.temperature == 1.0 and built.config.max_tokens == 2048
+    assert built.config.temperature == 1.0 and built.config.max_tokens == 4096

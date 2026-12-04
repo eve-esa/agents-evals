@@ -7,9 +7,9 @@ parquet are downloaded by ``scripts/setup_benchmark.py geonatureagent``.
 
 Paper settings (Section 4.1, the experiment YAMLs and ``agent.py``):
 temperature 1.0, 10 tool rounds, seeds {42, 1337, 2024}, one seed per epoch.
-``max_tokens`` is 2048: that is what ``agent.py`` sends on every call. The
-paper's ``max_tokens=4096`` is in the experiment YAMLs but never reaches the
-API (see PORTING.md).
+``max_tokens`` is the paper's 4096 (Section 4.1, experiment YAMLs). Upstream
+``agent.py`` actually sent 2048 on every call, so the published runs were
+capped at 2048; pass ``max_tokens=2048`` to reproduce them (see PORTING.md).
 
 Two scorers run on every sample and are reported separately:
 ``geonatureagent_v5`` (released case file) and ``geonatureagent_paper_runs``
@@ -81,7 +81,8 @@ def geonatureagent(
             {42, 1337, 2024}; the task runs one epoch per seed unless the run
             config sets ``epochs`` (at most ``len(seeds)``).
         max_tool_rounds: Model calls per case (upstream ``MAX_TOOL_ROUNDS``).
-        max_tokens: Completion cap per call (upstream ``agent.py``: 2048).
+        max_tokens: Completion cap per call. The paper says 4096; upstream
+            ``agent.py`` sent 2048.
         case_timeout: Seconds per case before it is recorded as an error
             (upstream runner: 300).
         solver: Replace the upstream agent loop. It must leave the agent

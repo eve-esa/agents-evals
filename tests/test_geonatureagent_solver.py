@@ -177,9 +177,9 @@ async def test_portuguese_district_analysis_with_chart(monkeypatch, tmp_path):
     assert "toggle_layer" in types
     assert out["usage"] == {"input_tokens": 290, "output_tokens": 25, "total_tokens": 315, "rounds": 3}
     assert out["answer"] == "Faro is mostly forest (40%)."
-    # every call: seed and the upstream max_tokens, tools offered, history grows
+    # every call: seed and the paper's max_tokens, tools offered, history grows
     for messages, config, tools in script.requests:
-        assert config.seed == 42 and config.max_tokens == 2048
+        assert config.seed == 42 and config.max_tokens == 4096
         assert len(tools) == 16
     second = script.requests[1][0]
     assert isinstance(second[-1], ChatMessageTool) and second[-1].tool_call_id == "c0"

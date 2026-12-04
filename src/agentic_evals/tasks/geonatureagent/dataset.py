@@ -2,7 +2,7 @@
 
 ``data/benchmark_v5.json`` is upstream ``geoagentbench/cases/benchmark_v5.json``
 at 6576859ac424ff4bfe4b0588313f40becec4f76e. It is byte-identical to
-``benchmark_v5_tasks.json`` in Zenodo record 20454498 (93 tasks, 18
+``benchmark_v5_tasks.json`` in Zenodo records 20454498 to 22287704 (93 tasks, 18
 categories; arXiv:2606.12821, Table "task categories", tab:categories).
 
 The published leaderboard was not scored with this file. The runs listed in
