@@ -12,6 +12,7 @@ the success turn, and predicted versus golden call turns.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from typing import Any
 
@@ -36,11 +37,17 @@ def error_types(message: Any) -> list[str]:
     return [str(item["error_type"]) for item in items if isinstance(item, dict) and "error_type" in item]
 
 
-def _response_value(resp_eval: dict[str, Any] | None, key: str) -> int | None:
+def _response_value(resp_eval: dict[str, Any] | None, key: str) -> float:
+    """The judge score, or NaN when there is none.
+
+    NaN, not None: Inspect's epoch reducer turns a None inside a dict score
+    into 0.0, which would count an unjudged sample as a 0 (``print_results``
+    skips it).
+    """
     if resp_eval is None:
-        return None
+        return math.nan
     value = resp_eval[key]["score"]
-    return value if value in VALID_RESPONSE_SCORES else None
+    return float(value) if value in VALID_RESPONSE_SCORES and not isinstance(value, bool) else math.nan
 
 
 def _unfinished(state: TaskState) -> dict[str, Any]:

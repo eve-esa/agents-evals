@@ -61,3 +61,32 @@ def test_error_types():
     assert error_types("Success.") == []
     assert error_types({"error_type": "stop_early", "content": ""}) == ["stop_early"]
     assert error_types([{"error_type": "value_error"}, None, {"error_type": "param_missing"}]) == ["value_error", "param_missing"]
+
+
+def test_unjudged_samples_survive_the_epoch_reducer():
+    """A sample with no final answer has no judge score and is left out (print_results skips it).
+
+    Inspect's mean reducer turns None inside a dict score into 0.0, so the
+    scorer records NaN, which the reducer keeps and the metric skips.
+    """
+    import math
+
+    from inspect_ai.scorer._reducer import mean_score
+
+    from agentic_evals.tasks.complexfuncbench.scorers import _response_value
+
+    judged = {"complete": {"score": 2}, "correct": {"score": 1}}
+    rows = []
+    for resp in (judged, None):
+        value = {
+            "success": 0.0,
+            "correct_calls": 0,
+            "total_calls": 1,
+            "completeness": _response_value(resp, "complete"),
+            "correctness": _response_value(resp, "correct"),
+        }
+        reduced = mean_score()([Score(value=value)]).value
+        rows.append({"domain": "Hotels", **reduced})
+    assert math.isnan(rows[1]["completeness"])
+    out = metrics.summarize(rows)
+    assert out["completeness"] == 2.0 and out["correctness"] == 1.0

@@ -54,6 +54,7 @@ def summarize(rows: Iterable[dict[str, Any]]) -> dict[str, float]:
         pair[1] += int(row["total_calls"])
         for key in response:
             value = row.get(key)
+            # NaN (no judge score) fails the membership test and is skipped.
             if value in VALID_RESPONSE_SCORES and not isinstance(value, bool):
                 response[key].append(float(value))
     every = [value for values in success.values() for value in values]
