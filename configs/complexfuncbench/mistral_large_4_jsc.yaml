@@ -1,0 +1,56 @@
+# ComplexFuncBench, all 1,000 samples: Mistral Large 4 on the JSC Blablador
+# endpoint (alias-mistral-large, "Mistral 4 Large", served by SGLang).
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+#
+# Zhong et al. 2025, arXiv:2501.10132, Table 2. Protocol as in Appendix B.1:
+# temperature 0, max_tokens 2048, tool_choice auto, no system prompt. The
+# paper's Mistral row is Mistral Large 2 (2407), which is no longer served.
+#
+# reasoning_effort medium: chosen by the user (7 Dec 2026). Every model in
+# Table 2 is non-reasoning, and upstream sends no reasoning parameter.
+# Reasoning tokens count against max_tokens 2048, so report the share of
+# calls that stop on max_tokens next to the scores.
+# Mistral rejects greedy sampling unless top_p is 1 (code 3054).
+#
+# Judges: both roles are Kimi-K3.1-Pro on Blablador (alias-kimi-k31-pro), by
+# the user's choice (7 Dec 2026). This replaces the paper's judges,
+# gpt-4o-2024-05-13 (compare) and gpt-4o-2024-08-06 (grader), so success,
+# call_acc, completeness and correctness are not directly comparable with
+# runs scored by GPT-4o (the EVE-Instruct JSC run, the Mistral Small 3.2 run).
+# The RapidAPI response match is off. max_model_calls 30 is a safety cap
+# upstream does not have.
+#
+#   uv run inspect eval --run-config configs/complexfuncbench/mistral_large_4_jsc.yaml --display plain
+
+task:
+  task: agentic_evals/complexfuncbench
+  args:
+    domain: all
+    response_match: false
+    max_model_calls: 30
+
+model:
+  model: openai-api/eve_jsc/alias-mistral-large
+  args:
+    # Inspect's openai-api default sends strict: true, which upstream never
+    # sent; strict schemas would make every optional parameter required.
+    strict_tools: false
+
+model_roles:
+  compare:
+    model: openai-api/eve_jsc/alias-kimi-k31-pro
+  grader:
+    model: openai-api/eve_jsc/alias-kimi-k31-pro
+
+generate_config:
+  temperature: 0
+  top_p: 1
+  max_tokens: 2048
+  max_retries: 6
+  reasoning_effort: medium
+  stream_idle_timeout: 300
+
+eval_config:
+  epochs: 1
+  max_samples: 8
+  fail_on_error: false

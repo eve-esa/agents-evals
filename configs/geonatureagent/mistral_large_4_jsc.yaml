@@ -1,0 +1,40 @@
+# GeoNatureAgent Benchmark v5: Mistral Large 4 on the JSC Blablador endpoint
+# (alias-mistral-large, "Mistral 4 Large", served by SGLang).
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+#
+# Diaz-Ireland et al., SIGSPATIAL '26 (arXiv:2606.12821), Section 4.1:
+# temperature 1.0, seeds {42, 1337, 2024} (one per epoch), 10 tool rounds,
+# max_tokens 4096 (the paper's value; upstream agent.py sent 2048), v3 prompt.
+#
+# reasoning_effort medium: chosen by the user (7 Dec 2026). The paper sends
+# no reasoning parameter; its reasoning models (Gemini 2.5 Pro, GPT-OSS-120B,
+# GLM-5) ran at provider defaults, with reasoning counted as output tokens.
+# Cost uses upstream's fallback price, because this model is not in its
+# pricing table. The benchmark has no LLM judge.
+#
+#   uv run inspect eval --run-config configs/geonatureagent/mistral_large_4_jsc.yaml --display plain
+
+task:
+  task: agentic_evals/geonatureagent
+  args:
+    seeds: 42,1337,2024
+    max_tool_rounds: 10
+    max_tokens: 4096
+    case_timeout: 300
+
+model:
+  model: openai-api/eve_jsc/alias-mistral-large
+  args:
+    strict_tools: false
+
+generate_config:
+  temperature: 1.0
+  max_tokens: 4096
+  max_retries: 6
+  reasoning_effort: medium
+  stream_idle_timeout: 300
+
+eval_config:
+  epochs: 3
+  max_samples: 8
+  fail_on_error: false
