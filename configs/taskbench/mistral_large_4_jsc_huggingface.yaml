@@ -1,0 +1,50 @@
+# TaskBench HuggingFace: Mistral Large 4 on the JSC Blablador endpoint
+# (alias-mistral-large, "Mistral 4 Large", served by SGLang).
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+#
+# Shen et al., TaskBench (NeurIPS 2024 D&B, arXiv:2311.18760). Same protocol
+# as configs/taskbench/eve_instruct_jsc_huggingface.yaml: resource dependencies,
+# two demos (use_demos 2), reformat by the same model, and the inference.py
+# generation settings (temperature 0.2, top_p 0.1, frequency_penalty 0,
+# presence_penalty 1.05, max_tokens 2000).
+# Demo id 14611002 is not in the Hugging Face data.json, so 2-shot
+# HuggingFace sends one demo, as upstream does.
+#
+# reasoning_effort medium: the user's setting for Mistral Large 4 on
+# Blablador (7 Dec 2026), as in the D3.1 runs. TaskBench's models are
+# non-reasoning and inference.py sends no reasoning parameter. Reasoning
+# tokens count against max_tokens 2000, so report the share of calls that
+# stop on max_tokens next to the scores.
+#
+# Metrics are corpus-level (n-F1, e-F1, t-F1, v-F1, NED, ROUGE-1/2/L,
+# BERTScore F1 with roberta-large), so run one epoch.
+#
+#   uv run inspect eval --run-config configs/taskbench/mistral_large_4_jsc_huggingface.yaml --display plain
+
+task:
+  task: agentic_evals/taskbench
+  args:
+    domain: huggingface
+    dependency_type: resource
+    use_demos: 2
+    reformat: true
+    reformat_by: self
+    text_metrics: true
+
+model:
+  model: openai-api/eve_jsc/alias-mistral-large
+
+generate_config:
+  temperature: 0.2
+  top_p: 0.1
+  frequency_penalty: 0
+  presence_penalty: 1.05
+  max_tokens: 2000
+  reasoning_effort: medium
+  max_retries: 6
+  stream_idle_timeout: 300
+
+eval_config:
+  epochs: 1
+  max_samples: 8
+  fail_on_error: false
