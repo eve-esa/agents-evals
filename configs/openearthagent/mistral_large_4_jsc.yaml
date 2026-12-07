@@ -7,9 +7,9 @@
 # are upstream's (task.py, eval_e2e.sh).
 #
 # Reasoning cannot be turned off on this endpoint (see
-# mistral_large_4_jsc_step.yaml): reasoning_effort low, the lowest it accepts,
-# and max_tokens 2048 instead of the upstream 256 so reasoning plus the reply
-# fit. Report the share of max_tokens stops next to the scores.
+# mistral_large_4_jsc_step.yaml). reasoning_effort high, chosen by the user
+# (7 Dec 2026), and max_tokens 16384 instead of the upstream 256 so reasoning
+# plus the reply fit. Report the share of max_tokens stops next to the scores.
 #
 # Text only, the same subset as EVE-Instruct (eve_instruct_jsc.yaml), so the
 # two rows compare. Judges as there: Qwen3.8-27B (grader role) and
@@ -23,7 +23,7 @@ task:
     regime: e2e
     vision: false
     max_iterations: 15
-    max_tokens: 2048
+    max_tokens: 16384
     judges: openai-api/eve_jsc/alias-deepseek-v41-flash-booster
     judge_reasoning_effort: none
 
@@ -38,8 +38,8 @@ model_roles:
 
 generate_config:
   temperature: 0.4
-  max_tokens: 2048
-  reasoning_effort: low
+  max_tokens: 16384
+  reasoning_effort: high
   max_retries: 6
   stream_idle_timeout: 300
 

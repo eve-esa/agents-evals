@@ -9,11 +9,11 @@
 # Reasoning cannot be turned off on this endpoint: reasoning_effort must be
 # low, medium or high ("none" is a 400), and chat_template_kwargs do not stop
 # it. Reasoning tokens count against max_tokens; at the upstream 256 the
-# reply was empty (finish_reason length) on a probe (7 Dec 2026). So this run
-# uses the lowest effort, low (about 80 reasoning tokens per call on the
-# probe), and max_tokens 2048 so reasoning plus the JSON action fit. That is a
-# deviation from the 256 cap: report the share of max_tokens stops next to
-# the scores.
+# reply was empty (finish_reason length) on a probe (7 Dec 2026).
+# reasoning_effort high: chosen by the user (7 Dec 2026). On 12 step prompts
+# at high, completion tokens were 112 to 611, all finish_reason stop. max_tokens
+# 16384 leaves room for long reasoning; it replaces the upstream 256 cap, so
+# report the share of max_tokens stops next to the scores.
 #
 # Text only, the same subset as EVE-Instruct (eve_instruct_jsc_step.yaml).
 # Judges as in that file: Qwen3.8-27B (grader role) and DeepSeek-V4.1-Flash-1017
@@ -28,7 +28,7 @@ task:
     regime: step
     vision: false
     max_iterations: 15
-    max_tokens: 2048
+    max_tokens: 16384
     judges: openai-api/eve_jsc/alias-deepseek-v41-flash-booster
     judge_reasoning_effort: none
 
@@ -41,8 +41,8 @@ model_roles:
 
 generate_config:
   temperature: 0.4
-  max_tokens: 2048
-  reasoning_effort: low
+  max_tokens: 16384
+  reasoning_effort: high
   max_retries: 6
   stream_idle_timeout: 300
 
