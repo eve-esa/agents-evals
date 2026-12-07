@@ -1,17 +1,13 @@
-# GeoNatureAgent Benchmark v5: Mistral Large 3 (mistral-large-2512) on OpenRouter.
+# GeoNatureAgent Benchmark v5: Mistral Large 4 (mistral-large-4-0) on OpenRouter.
 #
 # Diaz-Ireland et al., SIGSPATIAL '26 (arXiv:2606.12821), Section 4.1:
 # temperature 1.0, seeds {42, 1337, 2024} (one per epoch), 10 tool rounds,
 # max_tokens 4096 (the paper's value; upstream agent.py sent 2048), v3 prompt.
-# Large 3 is a non-reasoning model. The provider is
+# reasoning_effort none keeps Large 4 a non-reasoning model. The provider is
 # not pinned, so the seed may not make a run repeatable. Cost uses upstream's
 # fallback price, because this model is not in its pricing table.
 #
-# Mistral Large 4 is not used: on OpenRouter it now accepts only reasoning_effort
-# low, medium or high (HTTP 400, code 3051, 7 Dec 2026), so it cannot run as a
-# non-reasoning model. Large 3 (2512) is the newest Large without reasoning.
-#
-#   uv run inspect eval --run-config configs/geonatureagent/mistral_large_3.yaml --display plain
+#   uv run inspect eval --run-config configs/geonatureagent/mistral_large_4.yaml --display plain
 
 task:
   task: agentic_evals/geonatureagent
@@ -22,7 +18,7 @@ task:
     case_timeout: 300
 
 model:
-  model: openai-api/openrouter/mistralai/mistral-large-2512
+  model: openai-api/openrouter/mistralai/mistral-large-4-0
   base_url: https://openrouter.ai/api/v1
   args:
     strict_tools: false
@@ -31,6 +27,7 @@ generate_config:
   temperature: 1.0
   max_tokens: 4096
   max_retries: 6
+  reasoning_effort: none
   stream_idle_timeout: 180
 
 eval_config:
