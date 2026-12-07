@@ -1,0 +1,51 @@
+# OpenEarthAgent end-to-end: EVE-Instruct on the JSC Blablador endpoint
+# (alias-eve, root eve-esa/EVE-Instruct).
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+#
+# Shabbir et al., arXiv:2602.17665, Table 4. Live tools through the MCP proxy.
+# A cache hit for the five gpkg tools is used; every miss goes to the live
+# worker. The host needs Conda environments tool-server-e1 and tool-server-e2,
+# OPENEARTHAGENT_SERPER_API_KEY, and OPENEARTHAGENT_GEE_KEY. Temperature 0.4,
+# max_tokens 256 and 15 rounds are upstream's (task.py, eval_e2e.sh).
+#
+# Text only: EVE-Instruct has no vision encoder, so the 533 image tasks are not
+# applicable and are not scored. Perception tools appear only in image tasks,
+# so Per. is undefined on this subset; most logic and operation calls are in
+# image tasks too. The Mistral Large 4 row uses the same subset.
+#
+# Judges as in eve_instruct_jsc_step.yaml: Qwen3.8-27B (grader role) and
+# DeepSeek-V4.1-Flash-1017 (extra judge) on Blablador, thinking off, each scored
+# separately. They replace gpt-4o-mini, so Ans. is not directly comparable
+# with Table 4.
+#
+#   uv run inspect eval --run-config configs/openearthagent/eve_instruct_jsc.yaml --display plain
+
+task:
+  task: agentic_evals/openearthagent
+  args:
+    regime: e2e
+    vision: false
+    max_iterations: 15
+    max_tokens: 256
+    judges: openai-api/eve_jsc/alias-deepseek-v41-flash-booster
+    judge_reasoning_effort: none
+
+model:
+  model: openai-api/eve_jsc/alias-eve
+  args:
+    strict_tools: false
+
+model_roles:
+  grader:
+    model: openai-api/eve_jsc/alias-qwen3.8-27b
+
+generate_config:
+  temperature: 0.4
+  max_tokens: 256
+  max_retries: 6
+  stream_idle_timeout: 300
+
+eval_config:
+  epochs: 1
+  max_samples: 8
+  fail_on_error: false

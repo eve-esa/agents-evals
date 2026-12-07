@@ -1,0 +1,52 @@
+# OpenEarthAgent step (teacher-forced): Mistral Large 4 on the JSC Blablador
+# endpoint (alias-mistral-large, "Mistral 4 Large", served by SGLang).
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+#
+# Shabbir et al., arXiv:2602.17665, Table 3. Each gold turn is one sample and
+# one generate() call; no tools run. Temperature 0.4 is the upstream OpenAI
+# driver's setting (task.py).
+#
+# Reasoning cannot be turned off on this endpoint: reasoning_effort must be
+# low, medium or high ("none" is a 400), and chat_template_kwargs do not stop
+# it. Reasoning tokens count against max_tokens; at the upstream 256 the
+# reply was empty (finish_reason length) on a probe (7 Dec 2026). So this run
+# uses the lowest effort, low (about 80 reasoning tokens per call on the
+# probe), and max_tokens 2048 so reasoning plus the JSON action fit. That is a
+# deviation from the 256 cap: report the share of max_tokens stops next to
+# the scores.
+#
+# Text only, the same subset as EVE-Instruct (eve_instruct_jsc_step.yaml).
+# Judges as in that file: Qwen3.8-27B (grader role) and DeepSeek-V4.1-Flash-1017
+# (extra judge) on Blablador, thinking off, each scored separately. They
+# replace gpt-4o-mini, so Summ. is not directly comparable with Table 3.
+#
+#   uv run inspect eval --run-config configs/openearthagent/mistral_large_4_jsc_step.yaml --display plain
+
+task:
+  task: agentic_evals/openearthagent
+  args:
+    regime: step
+    vision: false
+    max_iterations: 15
+    max_tokens: 2048
+    judges: openai-api/eve_jsc/alias-deepseek-v41-flash-booster
+    judge_reasoning_effort: none
+
+model:
+  model: openai-api/eve_jsc/alias-mistral-large
+
+model_roles:
+  grader:
+    model: openai-api/eve_jsc/alias-qwen3.8-27b
+
+generate_config:
+  temperature: 0.4
+  max_tokens: 2048
+  reasoning_effort: low
+  max_retries: 6
+  stream_idle_timeout: 300
+
+eval_config:
+  epochs: 1
+  max_samples: 16
+  fail_on_error: false

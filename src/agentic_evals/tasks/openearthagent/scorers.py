@@ -32,6 +32,19 @@ JUDGE_PROMPT_NAME = "openearthagent EVAL_PROMPT"
 JUDGE_GENERATE = GenerateConfig(temperature=0, max_tokens=150)
 
 
+def judge_config(reasoning_effort: str | None = None) -> GenerateConfig:
+    """``JUDGE_GENERATE``, plus ``reasoning_effort`` when one is given.
+
+    gpt-4o-mini, the paper's judge, does not reason. A reasoning judge spends
+    the 150-token budget on thinking and returns no score, so a run that uses
+    one sets ``reasoning_effort`` (``none`` turns thinking off on vLLM and
+    SGLang judges).
+    """
+    if not reasoning_effort:
+        return JUDGE_GENERATE
+    return JUDGE_GENERATE.merge(GenerateConfig(reasoning_effort=reasoning_effort))
+
+
 def _parse_args(arguments: Any) -> Any:
     if isinstance(arguments, str):
         try:
@@ -81,19 +94,30 @@ def _not_applicable(state: TaskState) -> Score | None:
     return None
 
 
-async def judge_answer(question: str, gold: Any, predicted: Any, model: str | None) -> tuple[float | None, str, str]:
+async def judge_answer(
+    question: str,
+    gold: Any,
+    predicted: Any,
+    model: str | None,
+    reasoning_effort: str | None = None,
+) -> tuple[float | None, str, str]:
     """``(score, explanation, judge id)``. ``None`` when the judge call failed.
 
     An empty prediction is 0 and does not call the model (``sim_score``).
+    A judge that cannot be built is a failed call too, so the sample keeps
+    its other scores.
     """
-    judge = get_model(model) if model else get_model(role="grader", required=True)
+    try:
+        judge = get_model(model) if model else get_model(role="grader", required=True)
+    except Exception as exc:  # noqa: BLE001 - one judge failure should not drop the sample
+        return None, f"{type(exc).__name__}: {exc}", str(model or "grader")
     if not predicted:
         return 0.0, "empty prediction", str(judge)
     prompt = (
         f"{judge_prompt()}\n\nQuestion: {question}\nGround Truth Answer: {gold}\nPredicted Answer: {predicted}\n"
     )
     try:
-        result = await judge.generate([ChatMessageUser(content=prompt)], config=JUDGE_GENERATE)
+        result = await judge.generate([ChatMessageUser(content=prompt)], config=judge_config(reasoning_effort))
     except Exception as exc:  # noqa: BLE001 - one judge failure should not drop the sample
         return None, f"{type(exc).__name__}: {exc}", str(judge)
     score = metrics.extract_score(result.completion or "")
@@ -138,13 +162,15 @@ def _e2e_metrics() -> list[Any]:
 
 
 @scorer(metrics=_e2e_metrics())
-def openearthagent_scorer(model: str | None = None):
+def openearthagent_scorer(model: str | None = None, judge_reasoning_effort: str | None = None):
     """End-to-end tool order, answer accuracy, and generation success.
 
     Args:
         model: Judge model. Defaults to the ``grader`` role. Tool-order and
             generation success do not use the judge; they are repeated on an
             extra judge's row only when this scorer is constructed with ``model``.
+        judge_reasoning_effort: ``reasoning_effort`` for the judge call. Unset
+            keeps the paper's judge settings.
     """
 
     async def score(state: TaskState, target: Target) -> Score:
@@ -170,7 +196,9 @@ def openearthagent_scorer(model: str | None = None):
             answer = math.nan
         else:
             predicted = candidate_answer(state.output.completion if state.output else "")
-            answer, explanation, judge_id = await judge_answer(str(md.get("question", "")), md.get("reference_answer", ""), predicted, model)
+            answer, explanation, judge_id = await judge_answer(
+                str(md.get("question", "")), md.get("reference_answer", ""), predicted, model, judge_reasoning_effort
+            )
             if answer is None:
                 answer = math.nan
         return Score(
@@ -197,7 +225,9 @@ def openearthagent_scorer(model: str | None = None):
     return score
 
 
-def extra_answer_judges(models: str | list[str], *, step: bool = False) -> list:
+def extra_answer_judges(
+    models: str | list[str], *, step: bool = False, judge_reasoning_effort: str | None = None
+) -> list:
     """Additional answer judges, one per model. The grader-role scorer is separate.
 
     Step mode uses ``openearthagent_step`` so the answer denominator stays the
@@ -206,7 +236,11 @@ def extra_answer_judges(models: str | list[str], *, step: bool = False) -> list:
     """
     names = models if isinstance(models, list) else models.split(",")
     factory = openearthagent_step if step else openearthagent_scorer
-    return [factory(model=name.strip()) for name in names if name.strip()]
+    return [
+        factory(model=name.strip(), judge_reasoning_effort=judge_reasoning_effort)
+        for name in names
+        if name.strip()
+    ]
 
 
 def _completion(state: TaskState) -> str:
@@ -224,7 +258,7 @@ def _completion(state: TaskState) -> str:
         "answer": [mean()],
     }
 )
-def openearthagent_step(model: str | None = None):
+def openearthagent_step(model: str | None = None, judge_reasoning_effort: str | None = None):
     """Step-mode inst / tool / argument / answer accuracies.
 
     Thought-only gold turns are unscored (``NaN``), matching ``if tool_cfg_gold``.
@@ -255,7 +289,7 @@ def openearthagent_step(model: str | None = None):
         pair = scored["answer"]
         if pair is not None:
             answer_value, explanation, judge_id = await judge_answer(
-                str(md.get("question", "")), pair[0], pair[1], model
+                str(md.get("question", "")), pair[0], pair[1], model, judge_reasoning_effort
             )
             answer = math.nan if answer_value is None else float(answer_value)
         return Score(

@@ -166,3 +166,41 @@ def test_step_planning_turn_is_exempt_and_terminate_is_judged(monkeypatch: pytes
     assert score.value["tool"] == 1.0
     assert score.value["answer"] == 0.5
     assert judge.prompts
+
+
+class _ConfigJudge(_Judge):
+    def __init__(self):
+        super().__init__()
+        self.configs = []
+
+    async def generate(self, messages, config=None):
+        self.configs.append(config)
+        return await super().generate(messages, config)
+
+
+def test_judge_reasoning_effort_reaches_the_judge_call(monkeypatch: pytest.MonkeyPatch):
+    judge = _ConfigJudge()
+    monkeypatch.setattr("agentic_evals.tasks.openearthagent.scorers.get_model", lambda *args, **kwargs: judge)
+    _score(lambda: openearthagent_scorer(judge_reasoning_effort="none"), _state())
+    _score(openearthagent_scorer, _state())
+    with_effort, default = judge.configs
+    assert with_effort.reasoning_effort == "none"
+    assert (with_effort.temperature, with_effort.max_tokens) == (0, 150)
+    assert default.reasoning_effort is None
+    assert (default.temperature, default.max_tokens) == (0, 150)
+
+
+def test_a_judge_that_cannot_be_built_keeps_the_step_scores(monkeypatch: pytest.MonkeyPatch):
+    def unavailable(*args, **kwargs):
+        raise ValueError("no such provider")
+
+    monkeypatch.setattr("agentic_evals.tasks.openearthagent.scorers.get_model", unavailable)
+    gold = '{"actions": [{"name": "Terminate", "arguments": {"ans": "2"}}]}'
+    answered = _state(
+        metadata={"gold_text": gold, "is_generation": False, "question": "How many?"},
+        output=ModelOutput.from_content(model="test", content=gold),
+    )
+    score = _score(lambda: openearthagent_step(model="openai-api/missing/judge"), answered)
+    assert score.value["tool"] == 1.0
+    assert math.isnan(score.value["answer"])
+    assert "ValueError" in score.explanation

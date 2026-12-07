@@ -125,6 +125,7 @@ def openearthagent(
     max_iterations: int = DEFAULT_MAX_ITERATIONS,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     judges: str | list[str] = "",
+    judge_reasoning_effort: str | None = None,
     controller: str = "",
     solver: Solver | Agent | None = None,
 ) -> Task:
@@ -143,6 +144,9 @@ def openearthagent(
         max_tokens: Per-turn generation cap (upstream OpenAI driver, 256).
         judges: Extra answer judges, comma-separated. The grader role is
             always one judge, separate from these.
+        judge_reasoning_effort: ``reasoning_effort`` sent with every judge call
+            (grader and extra judges). Unset keeps the paper's judge settings;
+            a reasoning judge needs ``none`` to fit the 150-token budget.
         controller: Tool controller URL. Empty uses the environment or the default.
         solver: Agent to evaluate. Step mode defaults to one ``generate`` call.
             End-to-end defaults to the LangGraph ReAct agent.
@@ -169,8 +173,8 @@ def openearthagent(
             max_model_calls=max_iterations, recursion_limit=4 * max_iterations + 10
         )
         scorers = [
-            openearthagent_scorer(),
-            *extra_answer_judges(judges),
+            openearthagent_scorer(judge_reasoning_effort=judge_reasoning_effort),
+            *extra_answer_judges(judges, judge_reasoning_effort=judge_reasoning_effort),
         ]
         headline = "openearthagent_scorer.any_order"
     else:
@@ -179,7 +183,10 @@ def openearthagent(
         # still answer with native tool_calls. The default "loop" would try to
         # run them, get "Tool not found" and call the model again.
         agent = solver or generate(tool_calls="none")
-        scorers = [openearthagent_step(), *extra_answer_judges(judges, step=True)]
+        scorers = [
+            openearthagent_step(judge_reasoning_effort=judge_reasoning_effort),
+            *extra_answer_judges(judges, step=True, judge_reasoning_effort=judge_reasoning_effort),
+        ]
         headline = "openearthagent_step.tool"
     return Task(
         dataset=dataset,
@@ -199,6 +206,7 @@ def openearthagent(
             "max_tokens": max_tokens,
             "temperature": DEFAULT_TEMPERATURE,
             "judges": judges,
+            "judge_reasoning_effort": judge_reasoning_effort,
             "controller_url": url if regime == "e2e" else "",
             "openearthagent_rev": revisions["rev"],
             "dataset_revision": revisions["dataset_revision"],

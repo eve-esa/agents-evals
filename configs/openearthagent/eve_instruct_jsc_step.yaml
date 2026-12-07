@@ -1,0 +1,48 @@
+# OpenEarthAgent step (teacher-forced): EVE-Instruct on the JSC Blablador
+# endpoint (alias-eve, root eve-esa/EVE-Instruct).
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+#
+# Shabbir et al., arXiv:2602.17665, Table 3. Each gold turn is one sample and
+# one generate() call; no tools run. Temperature 0.4 and max_tokens 256 are the
+# upstream OpenAI driver's settings (task.py).
+#
+# Text only: EVE-Instruct has no vision encoder, so the 533 image tasks are not
+# applicable and are not scored. The Mistral Large 4 rows use the same subset
+# (mistral_large_4_jsc_step.yaml).
+#
+# Judges, by the user's choice (7 Dec 2026): Qwen3.8-27B is the grader role and
+# DeepSeek-V4.1-Flash-1017 an extra judge, both on Blablador. Each judge is its
+# own score; they are not averaged into one. They replace the paper's judge,
+# gpt-4o-mini, so Summ. is not directly comparable with Table 3. Both judges
+# reason by default and spend the paper's 150-token judge budget on thinking
+# (probe, 7 Dec 2026), so judge_reasoning_effort none turns thinking off.
+#
+#   uv run inspect eval --run-config configs/openearthagent/eve_instruct_jsc_step.yaml --display plain
+
+task:
+  task: agentic_evals/openearthagent
+  args:
+    regime: step
+    vision: false
+    max_iterations: 15
+    max_tokens: 256
+    judges: openai-api/eve_jsc/alias-deepseek-v41-flash-booster
+    judge_reasoning_effort: none
+
+model:
+  model: openai-api/eve_jsc/alias-eve
+
+model_roles:
+  grader:
+    model: openai-api/eve_jsc/alias-qwen3.8-27b
+
+generate_config:
+  temperature: 0.4
+  max_tokens: 256
+  max_retries: 6
+  stream_idle_timeout: 300
+
+eval_config:
+  epochs: 1
+  max_samples: 16
+  fail_on_error: false
