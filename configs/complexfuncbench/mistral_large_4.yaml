@@ -3,8 +3,10 @@
 # Zhong et al. 2025, arXiv:2501.10132, Table 2. Protocol as in Appendix B.1:
 # temperature 0, max_tokens 2048, tool_choice auto, no system prompt. The
 # paper's Mistral row is Mistral Large 2 (2407), which is no longer served;
-# Large 4 is the current Large. reasoning_effort none keeps it a
-# non-reasoning model, as every model in Table 2 is.
+# Large 4 is the current Large. Every model in Table 2 is non-reasoning;
+# Large 4 on OpenRouter accepts only reasoning_effort low, medium or high
+# (HTTP 400, code 3051, 7 Dec 2026); "none" is refused. low is the least
+# reasoning it allows. Reasoning tokens count against max_tokens.
 #
 # Judges are the paper's, through OpenRouter: compare is gpt-4o-2024-05-13,
 # grader is gpt-4o-2024-08-06. The RapidAPI response match is off.
@@ -37,9 +39,11 @@ model_roles:
 
 generate_config:
   temperature: 0
+  # Mistral rejects greedy sampling unless top_p is 1 (code 3054).
+  top_p: 1
   max_tokens: 2048
   max_retries: 6
-  reasoning_effort: none
+  reasoning_effort: low
   stream_idle_timeout: 180
 
 eval_config:

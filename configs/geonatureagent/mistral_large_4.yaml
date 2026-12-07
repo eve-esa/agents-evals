@@ -3,9 +3,13 @@
 # Diaz-Ireland et al., SIGSPATIAL '26 (arXiv:2606.12821), Section 4.1:
 # temperature 1.0, seeds {42, 1337, 2024} (one per epoch), 10 tool rounds,
 # max_tokens 4096 (the paper's value; upstream agent.py sent 2048), v3 prompt.
-# reasoning_effort none keeps Large 4 a non-reasoning model. The provider is
+# The provider is
 # not pinned, so the seed may not make a run repeatable. Cost uses upstream's
 # fallback price, because this model is not in its pricing table.
+#
+# Large 4 on OpenRouter accepts only reasoning_effort low, medium or high
+# (HTTP 400, code 3051, 7 Dec 2026); "none" is refused. low is the least
+# reasoning it allows. Reasoning tokens count against max_tokens.
 #
 #   uv run inspect eval --run-config configs/geonatureagent/mistral_large_4.yaml --display plain
 
@@ -27,7 +31,7 @@ generate_config:
   temperature: 1.0
   max_tokens: 4096
   max_retries: 6
-  reasoning_effort: none
+  reasoning_effort: low
   stream_idle_timeout: 180
 
 eval_config:
