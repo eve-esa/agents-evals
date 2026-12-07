@@ -1,0 +1,55 @@
+# ComplexFuncBench, all 1,000 samples: Mistral Small 3.2 24B Instruct on
+# OpenRouter, judged by Kimi-K3.1-Pro on the JSC Blablador endpoint.
+#
+# Zhong et al. 2025, arXiv:2501.10132, Table 2. EVE-Instruct is built on
+# this checkpoint, so this is its base-model reference. Protocol as in
+# Appendix B.1: temperature 0, max_tokens 2048, tool_choice auto, no
+# system prompt.
+#
+# Mistral's API id mistral-small-2506 was retired on 31 Jul 2026; OpenRouter
+# still lists mistralai/mistral-small-3.2-24b-instruct.
+#
+# Small 3.2 is not served on Blablador, so the solver stays on OpenRouter.
+#
+# Judges: both roles are Kimi-K3.1-Pro on Blablador (alias-kimi-k31-pro), by
+# the user's choice (7 Dec 2026), as in eve_instruct_jsc_kimi.yaml and
+# mistral_large_4_jsc.yaml. openai-api/eve_jsc reads EVE_JSC_API_KEY and
+# EVE_JSC_BASE_URL from .env. This replaces the paper's judges,
+# gpt-4o-2024-05-13 (compare) and gpt-4o-2024-08-06 (grader); scores are not
+# directly comparable with GPT-4o-judged runs (mistral_small_3_2.yaml).
+# The RapidAPI response match is off. max_model_calls 30 is a safety cap
+# upstream does not have.
+#
+#   uv run inspect eval --run-config configs/complexfuncbench/mistral_small_3_2_kimi.yaml --display plain
+
+task:
+  task: agentic_evals/complexfuncbench
+  args:
+    domain: all
+    response_match: false
+    max_model_calls: 30
+
+model:
+  model: openai-api/openrouter/mistralai/mistral-small-3.2-24b-instruct
+  base_url: https://openrouter.ai/api/v1
+  args:
+    # Inspect's openai-api default sends strict: true, which upstream never
+    # sent; strict schemas would make every optional parameter required.
+    strict_tools: false
+
+model_roles:
+  compare:
+    model: openai-api/eve_jsc/alias-kimi-k31-pro
+  grader:
+    model: openai-api/eve_jsc/alias-kimi-k31-pro
+
+generate_config:
+  temperature: 0
+  max_tokens: 2048
+  max_retries: 6
+  stream_idle_timeout: 300
+
+eval_config:
+  epochs: 1
+  max_samples: 8
+  fail_on_error: false
