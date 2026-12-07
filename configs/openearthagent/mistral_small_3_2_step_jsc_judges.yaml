@@ -1,0 +1,53 @@
+# OpenEarthAgent step (teacher-forced): Mistral Small 3.2 24B Instruct on
+# OpenRouter, judged on the JSC Blablador endpoint like the EVE-Instruct and
+# Mistral Large 4 rows (eve_instruct_jsc_step.yaml, mistral_large_4_jsc_step.yaml).
+#
+# Shabbir et al., arXiv:2602.17665, Table 3. Each gold turn is one sample and
+# one generate() call; no tools run. Temperature 0.4 and max_tokens 256 are the
+# upstream OpenAI driver's settings (task.py). EVE-Instruct is built on this
+# checkpoint's family, so this row is its base-model reference.
+#
+# Small 3.2 is not served on Blablador; OpenRouter lists
+# mistralai/mistral-small-3.2-24b-instruct (Mistral's API id mistral-small-2506
+# was retired on 31 Jul 2026). It does not reason, so the upstream settings stay.
+#
+# Text only, the same subset as the EVE-Instruct and Mistral Large 4 rows. This
+# replaces the October run (mistral_small_3_2_step.yaml), which kept image tasks,
+# scored only 3,444 of 7,064 samples, and used the gpt-4o-mini judge.
+#
+# Judges, by the user's choice (7 Dec 2026): Qwen3.8-27B is the grader role and
+# DeepSeek-V4.1-Flash-1017 an extra judge, both on Blablador with thinking off
+# (judge_reasoning_effort none), each scored separately. They replace
+# gpt-4o-mini, so Summ. is not directly comparable with Table 3.
+# openai-api/eve_jsc reads EVE_JSC_API_KEY and EVE_JSC_BASE_URL from .env.
+#
+#   uv run inspect eval --run-config configs/openearthagent/mistral_small_3_2_step_jsc_judges.yaml --display plain
+
+task:
+  task: agentic_evals/openearthagent
+  args:
+    regime: step
+    vision: false
+    max_iterations: 15
+    max_tokens: 256
+    judges: openai-api/eve_jsc/alias-deepseek-v41-flash-booster
+    judge_reasoning_effort: none
+
+model:
+  model: openai-api/openrouter/mistralai/mistral-small-3.2-24b-instruct
+  base_url: https://openrouter.ai/api/v1
+
+model_roles:
+  grader:
+    model: openai-api/eve_jsc/alias-qwen3.8-27b
+
+generate_config:
+  temperature: 0.4
+  max_tokens: 256
+  max_retries: 6
+  stream_idle_timeout: 300
+
+eval_config:
+  epochs: 1
+  max_samples: 16
+  fail_on_error: false
