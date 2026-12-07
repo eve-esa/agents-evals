@@ -1,0 +1,48 @@
+# ComplexFuncBench, all 1,000 samples: Mistral Large 4 (mistral-large-4-0) on OpenRouter.
+#
+# Zhong et al. 2025, arXiv:2501.10132, Table 2. Protocol as in Appendix B.1:
+# temperature 0, max_tokens 2048, tool_choice auto, no system prompt. The
+# paper's Mistral row is Mistral Large 2 (2407), which is no longer served;
+# Large 4 is the current Large. reasoning_effort none keeps it a
+# non-reasoning model, as every model in Table 2 is.
+#
+# Judges are the paper's, through OpenRouter: compare is gpt-4o-2024-05-13,
+# grader is gpt-4o-2024-08-06. The RapidAPI response match is off.
+# max_model_calls 30 is a safety cap upstream does not have.
+#
+#   uv run inspect eval --run-config configs/complexfuncbench/mistral_large_4.yaml --display plain
+
+task:
+  task: agentic_evals/complexfuncbench
+  args:
+    domain: all
+    response_match: false
+    max_model_calls: 30
+
+model:
+  model: openai-api/openrouter/mistralai/mistral-large-4-0
+  base_url: https://openrouter.ai/api/v1
+  args:
+    # Inspect's openai-api default sends strict: true, which upstream never
+    # sent; strict schemas would make every optional parameter required.
+    strict_tools: false
+
+model_roles:
+  compare:
+    model: openai-api/openrouter/openai/gpt-4o-2024-05-13
+    base_url: https://openrouter.ai/api/v1
+  grader:
+    model: openai-api/openrouter/openai/gpt-4o-2024-08-06
+    base_url: https://openrouter.ai/api/v1
+
+generate_config:
+  temperature: 0
+  max_tokens: 2048
+  max_retries: 6
+  reasoning_effort: none
+  stream_idle_timeout: 180
+
+eval_config:
+  epochs: 1
+  max_samples: 8
+  fail_on_error: false

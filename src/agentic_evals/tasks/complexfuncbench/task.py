@@ -83,6 +83,10 @@ def complexfuncbench(
             "benchmark": "complexfuncbench",
             # Corpus-level metrics: W&B copies the eval results, not per-sample means.
             "corpus_metrics": True,
+            # W&B project of the deliverable this benchmark reports to (inspect-wandb
+            # reads inspect_wandb_<models|weave>_<setting> from eval metadata).
+            "inspect_wandb_models_project": "D3.1-tool-calling",
+            "inspect_wandb_weave_project": "D3.1-tool-calling",
             "domain": domain,
             "ids": ids,
             "response_match": "rapidapi" if response_match else "off",

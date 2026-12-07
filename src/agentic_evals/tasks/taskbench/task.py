@@ -97,6 +97,10 @@ def taskbench(
             "benchmark": "taskbench",
             # Corpus-level metrics: W&B copies the eval results, not per-sample means.
             "corpus_metrics": True,
+            # W&B project of the deliverable this benchmark reports to (inspect-wandb
+            # reads inspect_wandb_<models|weave>_<setting> from eval metadata).
+            "inspect_wandb_models_project": "D3.2.1-task-decomposition",
+            "inspect_wandb_weave_project": "D3.2.1-task-decomposition",
             "domain": domain,
             "dependency_type": dependency_type,
             "use_demos": use_demos,
